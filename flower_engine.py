@@ -222,6 +222,31 @@ def join_parts(path):
 
 
 # ------------------------------------------------------------------ the engine
+# A wrong guess with one of these words would hurt somebody, so they need more proof than other words.
+APES = {"ape", "monkey"}
+ANIMALS = APES | {"bear", "bison", "camel", "cow", "dog", "elephant", "frog", "goat", "hippopotamus", "horse", "hyena", "llama", "mouse", "pig", "seal", "sheep",
+                  "skunk", "sloth", "slug", "snake", "water buffalo", "weasel", "whale", "wild dog"}
+LOADED = {"ammunition", "axe", "bullet", "cannon", "cartridge", "dustbin", "gasmask", "gun", "holster", "knife", "scabbard", "ski mask", "sword", "syringe", "toilet",
+          "toilet paper", "toilet seat", "weapon"}
+
+
+def what_is_it(q):
+    """What a picture without a flower shows, from the share of every everyday word.
+    Returns (kind, word, second word): kind is 'person', 'plant', 'thing', 'maybe' or 'nothing'."""
+    person, plant = q.get("a person", 0), q.get("a plant", 0)
+    rest = sorted(((n, v) for n, v in q.items() if n not in ("a person", "a plant")), key=lambda x: -x[1])[:2]
+    (first, a), (second, b) = [(n, 0 if n in LOADED and v < 0.4 else v) for n, v in rest]
+    if FlowerEngine._people(q):
+        return "person", "a person", first if a >= 0.1 and first not in APES | {"clothes"} else None
+    if plant >= 0.6 or (plant >= 0.45 and person < 0.2):
+        return "plant", "a plant", None
+    if a < 0.03 or (first in APES and person >= 0.1) or (first in ANIMALS and person >= 0.2 and a < 0.35):
+        return "nothing", None, None
+    if a < 0.15:
+        return "maybe", first, None
+    return "thing", first, second if b >= max(0.15, 0.4 * a) and second not in ANIMALS else None
+
+
 class FlowerEngine:
     def __init__(self, model_dir=None, threads=None):
         d = model_dir or os.path.join(APP_DIR, "model")
@@ -400,7 +425,7 @@ class FlowerEngine:
         for q, g_, p in zip(res["boxes"], gate, P):
             j = int(p.argmax())
             q.update(gate=float(g_), flower=self.classes[j], prob=float(p[j]))
-        res["things"] = self._things(self.general_probs(whole).mean(0))
+        res["things"], res["seen"] = self._things(self.general_probs(whole).mean(0))
         res["extended"] = self._extended(general, general_gray, probs)
         res["other"] = other = self._outside(general, general_gray)
         order = np.argsort(-probs)
@@ -440,8 +465,14 @@ class FlowerEngine:
         q = np.zeros(len(self.labels), np.float32)
         np.add.at(q, self.h["names_label"], p)
         out = [(self.labels[j], float(q[j])) for j in np.argsort(-q)[:top + 2]]
-        person = [x for x in out if x[0] == "a person" and x[1] > 0.12]             # people first, then what they wear or hold
-        return (person + [x for x in out if x not in person])[:top]
+        person = [x for x in out if x[0] == "a person"] if self._people(dict(out)) else []      # people first, then what they wear or hold
+        return (person + [x for x in out if x[0] != "a person"])[:top], what_is_it(dict(zip(self.labels, map(float, q))))
+
+    @staticmethod
+    def _people(q):
+        """The network knows hundreds of words for people. Together they collect 30 to 40% on any picture that it
+        cannot place, and so do its plants. People count when they are clear, or when plants are out of the question."""
+        return q.get("a person", 0) >= 0.5 or (q.get("a person", 0) >= 0.35 and q.get("a plant", 0) < 0.2)
 
     def _extended(self, p, p_gray, probs):
         """a flower we have no training photos for, but the pretrained network knows it"""
