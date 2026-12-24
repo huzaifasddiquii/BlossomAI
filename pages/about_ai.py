@@ -1,0 +1,71 @@
+"""How it was built: what happens to a photo, how often the answer is right, and where it still fails."""
+import json
+import os
+
+import streamlit as st
+
+import ui
+from glyphs import glyph
+
+ui.frame("How PetalPrint was built")
+ui.top_bar()
+
+
+@st.cache_data
+def load():
+    d = os.path.join(ui.APP_DIR, "data")
+    return json.load(open(os.path.join(d, "performance.json"), encoding="utf-8")), {f["id"]: f for f in json.load(open(os.path.join(d, "flowers.json"), encoding="utf-8"))}
+
+
+P, F = load()
+pc = lambda x: f"{100 * x:.1f}%"
+times = lambda n: {1: "once", 2: "twice"}.get(n, f"{n} times")
+
+ui.show(f"""<h2 style='margin-top:1rem'>How it was built</h2>
+<p class='lede'>This project began as a notebook that sorted three kinds of iris from four measurements in centimetres. It could not read a photo. PetalPrint reads the photo itself.</p>
+<table class='tbl compare'><thead><tr><th></th><th>The first notebook</th><th>PetalPrint</th></tr></thead><tbody>
+<tr><td>What you give it</td><td>Four lengths, measured with a ruler</td><td>Any photo</td></tr>
+<tr><td>What it knows</td><td>3 kinds of iris</td><td>{P['n_classes']} flowers from photos, {P['n_extended']} more with full facts, and {P['n_more']:,} other plants by name</td></tr>
+<tr><td>What it learned from</td><td>120 rows of numbers</td><td>{P['photos']['train']:,} photos</td></tr>
+<tr><td>What it was tested on</td><td>24 rows</td><td>{P['photos']['test']:,} photos it had never seen</td></tr>
+<tr><td>Changed colours</td><td>Colour is not part of the data</td><td>{pc(P['recoloured'])} still right</td></tr>
+<tr><td>A photo without a flower</td><td>Not possible</td><td>Says what it sees instead</td></tr></tbody></table>""")
+
+ui.show(f"""<h2>What happens to your photo</h2><ol class='steps'>
+<li><b>Find.</b> The app looks at the photo in four tiles and draws an outline around every flower.</li>
+<li><b>Choose.</b> With several flowers it takes the one that is large, near the middle and clearly visible.</li>
+<li><b>Look.</b> TinyViT, a network that has already seen 14 million pictures, turns the flower into 576 numbers that describe its shape and pattern.</li>
+<li><b>Name.</b> Layers trained for this project compare those numbers with {P['n_classes']} flowers. During training the photos were repainted, turned grey, inverted, rotated, cropped and blurred, so colour is a poor clue and shape is a good one.</li>
+<li><b>Doubt.</b> A second check asks whether the flower really belongs to the list. If not, the app says so, or names it from the general knowledge of the network.</li></ol>""")
+
+ui.show(f"""<h2>How often it is right</h2><div class='nums'>
+<div><b>{pc(P['test'])}</b><span>of {P['photos']['test']:,} new photos named correctly</span></div>
+<div><b>{pc(P['recoloured'])}</b><span>still correct after the petals were painted yellow or blue, or all colours were turned</span></div>
+<div><b>{pc(P['not_flower'])}</b><span>of photos without a flower were turned away</span></div>
+<div><b>{pc(P['unknown_caught'])}</b><span>of flowers it never learned were noticed as unknown</span></div></div>""")
+
+ui.show(f"<h2>The damage test</h2><p class='lede'>{P['damage'][0]['n']} test photos with a confirmed label, each damaged in eleven ways. The usual training breaks when the colours change. Training with spoiled photos keeps the name.</p>")
+LOW = 70                                             # the scale starts here, so that the differences can be seen
+at = lambda x: f"{max(0, (100 * x - LOW) / (100 - LOW) * 100):.1f}%"
+rows = ""
+for d in P["damage"]:
+    lo, hi = sorted((d["plain"], d["acc"]))
+    tip = f"{d['name']}: {pc(d['acc'])} with spoiled photos in training, {pc(d['plain'])} without"
+    rows += (f"<div class='dm' tabindex='0' title='{ui.esc(tip)}'><div class='nm'>{ui.esc(d['name'])}</div><div class='tr'><i class='ln' style='left:{at(lo)};width:calc({at(hi)} - {at(lo)})'></i>"
+             f"<i class='dot plain' style='left:{at(d['plain'])}'></i><i class='dot ours' style='left:{at(d['acc'])}'></i></div><div class='vl'>{pc(d['acc'])}</div></div>")
+ticks = "".join(f"<span style='left:{at(t / 100)}'>{t}%</span>" for t in (70, 80, 90, 100))
+ui.show(f"<div class='damage'><div class='key'><span><i class='dot plain'></i>Usual training</span><span><i class='dot ours'></i>PetalPrint, trained with spoiled photos</span></div>{rows}<div class='dm ax'><div></div><div class='tr'>{ticks}</div><div></div></div></div>")
+
+W = P["app"]
+paint = (W["yellow"]["right"] * W["yellow"]["n"] + W["blue"]["right"] * W["blue"]["n"]) / (W["yellow"]["n"] + W["blue"]["n"])
+ui.show(f"<p class='lede' style='margin-top:1.6rem'>The chart tests the model alone. The whole app also has to find the flower in the photo first. It gave the right name for {pc(W['photo']['right'])} of normal photos, {pc(paint)} of photos painted yellow or blue, "
+        f"{pc(W['upside_down']['right'])} of upside-down photos, {pc(W['negative']['right'])} of negatives and {pc(W['bad_crop']['right'])} of photos cut down to a third.</p>")
+
+A = P["audit"]
+ui.show(f"<h2>Where it still goes wrong</h2><p class='lede'>All {sum(A.values())} mistakes in the test were checked by eye. {A['mistake']} are clear mistakes of the model. In {A['label wrong, model right']} photos the label was wrong and the model was right. The others show some other flower or are unclear. The most frequent clear mistakes:</p>")
+ui.show("<div class='mix'>" + "".join(f"<div>{glyph(a, 62)}<p><b>{ui.esc(F[a]['name'])}</b><span>was called</span><b>{ui.esc(F[b]['name'])}</b><span>{times(n)}</span></p>{glyph(b, 62)}</div>" for a, b, n in P["mixups"][:6]) + "</div>")
+ui.show("<ul class='lines' style='--accent:var(--rani)'>" + "".join(f"<li>{ui.esc(x)}</li>" for x in P["limits"]) + "</ul>")
+
+ui.show(f"<h2>Where the photos came from</h2><p class='lede'>{ui.esc(P['data_story'])}</p>")
+ui.show("<table class='tbl'><thead><tr><th>Source</th><th>What it added</th><th class='num'>Photos used</th></tr></thead><tbody>" + "".join(f"<tr><td><a href='{s['url']}' target='_blank'>{ui.esc(s['name'])}</a></td><td>{ui.esc(s['what'])}</td><td class='num'>{s['n']:,}</td></tr>" for s in P["sources"]) + "</tbody></table>")
+ui.footer()

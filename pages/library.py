@@ -1,0 +1,66 @@
+"""Flower library: every flower the app knows, with filters. ?flower=lotus opens one directly."""
+import datetime
+import json
+import os
+
+import streamlit as st
+
+import ui
+from glyphs import glyph
+
+ui.frame("Flower library, PetalPrint")
+ui.top_bar()
+
+
+@st.cache_data
+def load():
+    return json.load(open(os.path.join(ui.APP_DIR, "data", "flowers.json"), encoding="utf-8"))
+
+
+F = load()
+now = datetime.date.today().month
+chosen = next((f for f in F if f["id"] == st.query_params.get("flower")), None)
+
+if chosen:
+    f = chosen
+    ui.show(f"<div class='sheet'><div class='press'><div class='specimen'>{glyph(f['id'], 330)}{ui.TAPES}</div></div>"
+            f"<div class='label'>{ui.label(f, 'From the library')}{ui.warning(f)}</div></div>")
+    a, b, c, _ = st.columns([1.2, 1, 1.2, 1])
+    if a.button("Back to all flowers", type="primary", width="stretch"):
+        st.query_params.clear()
+        st.rerun()
+    b.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
+    c.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
+    ui.about(f, now)
+    same = [g for g in F if g["family"] == f["family"] and g["id"] != f["id"]][:6]
+    if same:
+        ui.show(f"<h2>From the same family</h2><p class='lede'>{ui.esc(f['family'])}, the {ui.esc(f['family_common'].lower())}.</p>" + ui.shelf(same))
+    ui.footer()
+    st.stop()
+
+ui.show(f"<h2 style='margin-top:1rem'>Flower library</h2><p class='lede'>All {len(F)} flowers the app knows. Open one to read its season, uses and story.</p>")
+a, b, c, d = st.columns([1.5, 1, 1, 1])
+q = a.text_input("Search", placeholder="Name, Hindi name, family or use").strip().lower()
+month = b.selectbox("In bloom", ["Any month", f"Now ({ui.LONG[now - 1]})"] + ui.LONG)
+use = c.selectbox("Used for", ["Anything"] + [ui.USE_NAMES[k] for k in ui.USE_NAMES])
+safe = d.selectbox("Safety", ["All", "No known poison", "Poisonous"])
+
+
+def keep(f):
+    if q and q not in " ".join([f["name"], f["hindi"], f["also"], f["sci"], f["family"], f["family_common"], " ".join(t for _, t in f["uses"])]).lower():
+        return False
+    if month != "Any month":
+        m = now if month.startswith("Now") else ui.LONG.index(month) + 1
+        if m not in f["months"]:
+            return False
+    if use != "Anything" and use not in [ui.USE_NAMES[k] for k, _ in f["uses"]]:
+        return False
+    return {"All": True, "No known poison": f["tox"] == 0, "Poisonous": f["tox"] >= 2}[safe]
+
+
+hits = [f for f in F if keep(f)]
+if hits:
+    ui.show(f"<p class='soft'>{len(hits)} flower{'s' if len(hits) != 1 else ''}</p>" + ui.shelf(sorted(hits, key=lambda f: f["name"])))
+else:
+    st.info("No flower matches these filters. Clear the search or choose another month.")
+ui.footer()

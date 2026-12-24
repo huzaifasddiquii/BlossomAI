@@ -1,0 +1,329 @@
+{
+ "n_classes": 137,
+ "n_extended": 30,
+ "n_more": 3154,
+ "photos": {
+  "train": 17766,
+  "val": 1881,
+  "test": 5474,
+  "collected": 46466,
+  "not_flowers": 5156
+ },
+ "views": 82703,
+ "test": 0.9831932773109243,
+ "top3": 0.9906832298136646,
+ "macro": 0.9838341373588276,
+ "recoloured": 0.9671717171717171,
+ "n_recoloured": 2772,
+ "damage": [
+  {
+   "id": "clean",
+   "name": "Normal photo",
+   "n": 924,
+   "acc": 0.9978354978354979,
+   "plain": 0.9978354978354979
+  },
+  {
+   "id": "yellow",
+   "name": "Petals painted yellow",
+   "n": 924,
+   "acc": 0.9718614718614719,
+   "plain": 0.8441558441558441
+  },
+  {
+   "id": "blue",
+   "name": "Petals painted blue",
+   "n": 924,
+   "acc": 0.9664502164502164,
+   "plain": 0.7619047619047619
+  },
+  {
+   "id": "hue",
+   "name": "All colours turned",
+   "n": 924,
+   "acc": 0.9632034632034632,
+   "plain": 0.8084415584415584
+  },
+  {
+   "id": "gray",
+   "name": "Black and white",
+   "n": 924,
+   "acc": 0.9588744588744589,
+   "plain": 0.8625541125541125
+  },
+  {
+   "id": "negative",
+   "name": "Negative",
+   "n": 924,
+   "acc": 0.9967532467532467,
+   "plain": 0.9945887445887446
+  },
+  {
+   "id": "upside_down",
+   "name": "Upside down",
+   "n": 924,
+   "acc": 0.9891774891774892,
+   "plain": 0.9696969696969697
+  },
+  {
+   "id": "rot90",
+   "name": "Turned on its side",
+   "n": 924,
+   "acc": 0.9945887445887446,
+   "plain": 0.9837662337662337
+  },
+  {
+   "id": "bad_crop",
+   "name": "Only a third of the photo left",
+   "n": 924,
+   "acc": 0.9848484848484849,
+   "plain": 0.9826839826839827
+  },
+  {
+   "id": "small",
+   "name": "Flower small in the frame",
+   "n": 924,
+   "acc": 0.9318181818181818,
+   "plain": 0.8582251082251082
+  },
+  {
+   "id": "whatsapp",
+   "name": "Blurred and heavily compressed",
+   "n": 924,
+   "acc": 0.9686147186147186,
+   "plain": 0.9545454545454546
+  },
+  {
+   "id": "dark",
+   "name": "Very dark",
+   "n": 924,
+   "acc": 0.9978354978354979,
+   "plain": 0.9978354978354979
+  }
+ ],
+ "unknown_caught": 0.88,
+ "unknown_n": 1050,
+ "unknown_species": 40,
+ "unknown_named_right": 0.756,
+ "not_flower": 0.9818181818181818,
+ "n_not_flower": 220,
+ "other_source": 0.9285714285714286,
+ "n_other": 350,
+ "ext_standin": 0.718,
+ "official": {
+  "n": 6149,
+  "plain": 0.9933
+ },
+ "audit": {
+  "label wrong, model right": 29,
+  "another flower": 24,
+  "mistake": 22,
+  "unclear": 17
+ },
+ "app": {
+  "grey": {
+   "n": 137,
+   "right": 0.9416058394160584,
+   "refused": 0.014598540145985401,
+   "unsure": 0.043795620437956206
+  },
+  "photo": {
+   "n": 411,
+   "right": 0.975669099756691,
+   "refused": 0.012165450121654502,
+   "unsure": 0.004866180048661801
+  },
+  "upside_down": {
+   "n": 137,
+   "right": 0.9635036496350365,
+   "refused": 0.021897810218978103,
+   "unsure": 0.021897810218978103
+  },
+  "yellow": {
+   "n": 137,
+   "right": 0.9343065693430657,
+   "refused": 0.014598540145985401,
+   "unsure": 0.06569343065693431
+  },
+  "blue": {
+   "n": 137,
+   "right": 0.9416058394160584,
+   "refused": 0.0,
+   "unsure": 0.11678832116788321
+  },
+  "bad_crop": {
+   "n": 137,
+   "right": 0.948905109489051,
+   "refused": 0.0,
+   "unsure": 0.051094890510948905
+  },
+  "negative": {
+   "n": 137,
+   "right": 0.9708029197080292,
+   "refused": 0.014598540145985401,
+   "unsure": 0.014598540145985401
+  }
+ },
+ "app_unknown": {
+  "n": 217,
+  "species": 40,
+  "library_name": 0.10138248847926268,
+  "outside": 0.5576036866359447,
+  "unsure": 0.34101382488479265,
+  "not_flower": 0.0
+ },
+ "app_seconds": 0.8574564456939697,
+ "mixups": [
+  [
+   "lily",
+   "tiger_lily",
+   2
+  ],
+  [
+   "sunflower",
+   "coreopsis",
+   2
+  ],
+  [
+   "gladiolus",
+   "butterfly_pea",
+   2
+  ],
+  [
+   "pansy",
+   "buttercup",
+   1
+  ],
+  [
+   "daylily",
+   "tiger_lily",
+   1
+  ],
+  [
+   "carnation",
+   "sweet_william",
+   1
+  ],
+  [
+   "bougainvillea",
+   "hydrangea",
+   1
+  ],
+  [
+   "marigold",
+   "rose",
+   1
+  ],
+  [
+   "columbine",
+   "bellflower",
+   1
+  ]
+ ],
+ "labels": {
+  "fixed": 426,
+  "doubt": 969,
+  "noflower": 663
+ },
+ "sources": [
+  {
+   "name": "Petals to the Metal (Halle-Astra)",
+   "url": "https://github.com/Halle-Astra/flowers_dataset",
+   "what": "104 garden and wild flowers",
+   "n": 8630
+  },
+  {
+   "name": "Oxford Flowers-102 (liran121211)",
+   "url": "https://github.com/liran121211/CNN-VGG-YOLOV5-102Flowers",
+   "what": "102 flowers, the standard test set of the field",
+   "n": 6231
+  },
+  {
+   "name": "FlowerRecognition (Feodoros)",
+   "url": "https://github.com/Feodoros/FlowerRecognition",
+   "what": "lotus, water lily, tulip, dandelion and others",
+   "n": 2216
+  },
+  {
+   "name": "House plant species (Vatsalyakrish02)",
+   "url": "https://github.com/Vatsalyakrish02/House_plant_species",
+   "what": "flowering house plants, and leaves as counter-examples",
+   "n": 2537
+  },
+  {
+   "name": "Flower Recognition (RimpleDabas)",
+   "url": "https://github.com/RimpleDabas/Flower-Recognition-AI-ML-Model",
+   "what": "16 common flowers",
+   "n": 858
+  },
+  {
+   "name": "Flower images (friskyspock)",
+   "url": "https://github.com/friskyspock/flower-images-classification",
+   "what": "lily, lotus, orchid, sunflower, tulip",
+   "n": 767
+  },
+  {
+   "name": "datasetFlowers (JL1704)",
+   "url": "https://github.com/JL1704/datasetFlowers",
+   "what": "hydrangea, bougainvillea, tecoma, lantana and others",
+   "n": 1139
+  },
+  {
+   "name": "FlowerClassifier (LizChiz)",
+   "url": "https://github.com/LizChiz/FlowerClassifier",
+   "what": "14 garden flowers",
+   "n": 511
+  },
+  {
+   "name": "Flower classification (Bamerrysha-Marngar)",
+   "url": "https://github.com/Bamerrysha-Marngar/image_flower_classification_using_cnn",
+   "what": "lotus, water lily, lily, sunflower, tulip",
+   "n": 404
+  },
+  {
+   "name": "Flower Identification (shreelakshmi352-bhat)",
+   "url": "https://github.com/shreelakshmi352-bhat/Flower_Identification",
+   "what": "Indian flowers: crossandra, ixora, crape jasmine and others",
+   "n": 774
+  },
+  {
+   "name": "FlowerImgRecognition (NUrZAHin)",
+   "url": "https://github.com/NUrZAHin/FlowerImgRecognition",
+   "what": "15 common flowers",
+   "n": 271
+  },
+  {
+   "name": "Oxford Flowers-17 (aGIToz)",
+   "url": "https://github.com/aGIToz/kFineTuning",
+   "what": "17 British flowers",
+   "n": 261
+  },
+  {
+   "name": "Flowers classification (nickiscool0301)",
+   "url": "https://github.com/nickiscool0301/flowersClassification",
+   "what": "baby's breath, and bouquets",
+   "n": 240
+  },
+  {
+   "name": "Flowers Dataset (tomiristapen)",
+   "url": "https://github.com/tomiristapen/Flowers-Dataset",
+   "what": "peonies",
+   "n": 182
+  },
+  {
+   "name": "Wild flowers (aquaruiz)",
+   "url": "https://github.com/aquaruiz/Flowers-Dataset",
+   "what": "wild flowers; most of them only for testing unknown flowers",
+   "n": 108
+  }
+ ],
+ "limits": [
+  "It learned 137 flowers from photos. About one in 8 flowers from outside that list still gets a wrong name from the library.",
+  "A flower that is small in a wide photo is harder: 93% right instead of 100%. Move closer.",
+  "Some Indian flowers, such as gulmohar, palash, amaltas and jasmine, have no training photos yet. They are recognised through the general knowledge of the network, so their names need a second look.",
+  "Roses, lilies, begonias and a few others are named as a group. The app does not tell one garden rose from another.",
+  "Poison warnings describe the plant. They do not say anything about the one in your photo.",
+  "The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself."
+ ],
+ "data_story": "46,466 photos of 137 flowers were collected from 15 public collections. A second model and a check by eye looked for wrong labels: 426 were corrected, and 1,632 photos that were doubtful or showed no open flower were kept out of training. The model learned from 17,766 of them, at most 180 per flower so that common flowers do not dominate, and from 5,156 pictures without a flower. Copies of the same photo never appear in both training and test."
+}

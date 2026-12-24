@@ -1,0 +1,191 @@
+<div align="center">
+
+# PetalPrint: name a flower from its photo
+
+**A Streamlit app that recognises a flower from its shape and pattern, not from its colour, and tells its story: season, uses, name and discovery.**
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
+![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED?logo=onnx&logoColor=white)
+![Test accuracy](https://img.shields.io/badge/Test%20accuracy-98.3%25-2ea44f)
+
+<img src="assets/demo.gif" width="900" alt="A yellow painted lotus is recognised as a lotus, then the colour test and the season wheel">
+
+</div>
+
+## What it does
+
+Upload any photo or use the camera. The app finds the flower, cuts it out, presses it on a herbarium sheet and writes the label.
+
+| You give it | It answers |
+|---|---|
+| A lotus painted **yellow** | Still a lotus. It also remarks that a lotus is usually pink or white |
+| A photo that is **upside down**, badly cropped, blurred or black and white | The same name |
+| **Several flowers** in one photo | It picks the clearest one and lets you switch to the others |
+| A flower it **never learned** | It says so, and names it from general knowledge when it can |
+| A **cat**, a car, a cup | "This is not a photo of a flower. It looks like a cat." |
+
+For each of the 167 library flowers it shows the correct name, Hindi name, scientific name, family, season, what makes it special, uses (perfume, worship, medicine, food ...), where the name comes from, who described it and when, and a warning if it is poisonous.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/shot_home.jpg" alt="Start page"><p align="center"><sub>Start page. The lotus keeps changing colour, its label does not</sub></p></td>
+<td width="50%"><img src="assets/shot_dark.jpg" alt="Dark theme"><p align="center"><sub>Dark theme</sub></p></td>
+</tr>
+<tr>
+<td><img src="assets/shot_decided.jpg" alt="How it decided"><p align="center"><sub>How it decided: outline, chosen flower and heatmap</sub></p></td>
+<td><img src="assets/shot_colour.jpg" alt="Colour test"><p align="center"><sub>Colour test: six versions of the same photo</sub></p></td>
+</tr>
+</table>
+
+## Results
+
+Tested on photos that were never used for training. Copies and near copies of the same photo were kept on one side of the split. All 92 mistakes behind the first number were checked by eye: 22 are clear mistakes of the model, in 29 the label is wrong and the model is right, 24 photos show some other flower, and 17 are unclear. The table keeps the stricter number.
+
+| Test | Photos | Result |
+|---|--:|--:|
+| Unseen photos of the 137 flowers | 5,474 | **98.3%** |
+| The right name is among the first three | 5,474 | **99.1%** |
+| Cross-check: seven of the flowers, photographed for a collection that was not used to train them | 350 | **92.9%** |
+| Colours changed (painted yellow, painted blue, all colours turned) | 2,772 | **96.7%** |
+| Several flowers in one picture (home-made scenes): chosen flower named correctly | 200 | **98.5%** |
+| Several flowers in one picture: flowers found | 703 | **97.7%** |
+| Flowers from 40 species it never learned: noticed as unknown | 1,050 | **88.0%** |
+| Naming without any training photo: 66 flowers were hidden from training to imitate the 30 extended ones | 1,029 | **71.8%** |
+| Pictures without a flower: turned away | 220 | **98.2%** |
+| Oxford Flowers-102, official test, same recipe with only 10 training photos per flower ([notebook 02](notebooks/02_train_the_flower_head.ipynb)) | 6,149 | **99.6%** |
+
+**Damage test.** The same 924 photos, damaged on purpose. "Plain" is the same network trained without spoiled photos.
+
+| Damage | Plain | PetalPrint |
+|---|--:|--:|
+| Normal photo | 99.8% | **99.8%** |
+| Petals painted yellow | 84.4% | **97.2%** |
+| Petals painted blue | 76.2% | **96.6%** |
+| All colours turned | 80.8% | **96.3%** |
+| Black and white | 86.3% | **95.9%** |
+| Negative | 99.5% | **99.7%** |
+| Upside down | 97.0% | **98.9%** |
+| Turned on its side | 98.4% | **99.5%** |
+| Only a third of the photo left | 98.3% | **98.5%** |
+| Flower small in the frame | 85.8% | **93.2%** |
+| Blurred and heavily compressed | 95.5% | **96.9%** |
+| Very dark | 99.8% | **99.8%** |
+
+**The whole app**, from the photo file to the final answer, on 1,670 mixed photos: 97.6% of normal photos, 93.8% of photos painted yellow or blue, 94.2% of black and white ones, 96.4% of upside-down ones, 97.1% of negatives and 94.9% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
+
+## From the first notebook to this app
+
+The project began with `FlowerClassification.ipynb`: 120 iris flowers, four lengths in centimetres, a network of 2,371 weights. [`notebooks/01`](notebooks/01_check_of_the_first_notebook.ipynb) runs it again and shows why it could not grow into this app: it has no input for a photo, its test has only 24 rows, its accuracy moves between 67% and 100% from run to run, and for a single flower it returns NaN.
+
+## How it works
+
+```
+photo
+  │  four tiles + two views
+  ▼
+TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and position of every flower
+  │                                                     │
+  │   close-ups of the chosen flower  ◄─────────────────┘
+  ▼
+576 numbers per view
+  ├─► flower gate ........ is there a flower at all?
+  ├─► species head ....... which of 137 flowers?          (trained here on 82,703 views)
+  ├─► familiar check ..... does it really belong to the list?
+  └─► general names ...... 30 extended flowers, 3,154 other plants, everyday things
+```
+
+* **Shape before colour.** Every training photo was also shown repainted, with turned colours, grey, as a negative, rotated, cropped, small in the frame, blurred and compressed.
+* **Light enough for a free server.** ONNX Runtime on a CPU. No TensorFlow or PyTorch in the app.
+* **Honest answers.** The percentages are calibrated on separate photos, and three different "I am not sure" answers exist: not certain, not in the library, not a flower.
+
+## Data
+
+46,466 photos of 137 flowers were collected from 15 public collections. A second model and a check by eye looked for wrong labels: 426 were corrected, and 1,632 photos that were doubtful or showed no open flower were kept out of training. The model learned from 17,766 of them, at most 180 per flower so that common flowers do not dominate, and from 5,156 pictures without a flower. Copies of the same photo never appear in both training and test.
+
+| Source | What it added | Photos |
+|---|---|--:|
+| [Petals to the Metal (Halle-Astra)](https://github.com/Halle-Astra/flowers_dataset) | 104 garden and wild flowers | 8,630 |
+| [Oxford Flowers-102 (liran121211)](https://github.com/liran121211/CNN-VGG-YOLOV5-102Flowers) | 102 flowers, the standard test set of the field | 6,231 |
+| [FlowerRecognition (Feodoros)](https://github.com/Feodoros/FlowerRecognition) | lotus, water lily, tulip, dandelion and others | 2,216 |
+| [House plant species (Vatsalyakrish02)](https://github.com/Vatsalyakrish02/House_plant_species) | flowering house plants, and leaves as counter-examples | 2,537 |
+| [Flower Recognition (RimpleDabas)](https://github.com/RimpleDabas/Flower-Recognition-AI-ML-Model) | 16 common flowers | 858 |
+| [Flower images (friskyspock)](https://github.com/friskyspock/flower-images-classification) | lily, lotus, orchid, sunflower, tulip | 767 |
+| [datasetFlowers (JL1704)](https://github.com/JL1704/datasetFlowers) | hydrangea, bougainvillea, tecoma, lantana and others | 1,139 |
+| [FlowerClassifier (LizChiz)](https://github.com/LizChiz/FlowerClassifier) | 14 garden flowers | 511 |
+| [Flower classification (Bamerrysha-Marngar)](https://github.com/Bamerrysha-Marngar/image_flower_classification_using_cnn) | lotus, water lily, lily, sunflower, tulip | 404 |
+| [Flower Identification (shreelakshmi352-bhat)](https://github.com/shreelakshmi352-bhat/Flower_Identification) | Indian flowers: crossandra, ixora, crape jasmine and others | 774 |
+| [FlowerImgRecognition (NUrZAHin)](https://github.com/NUrZAHin/FlowerImgRecognition) | 15 common flowers | 271 |
+| [Oxford Flowers-17 (aGIToz)](https://github.com/aGIToz/kFineTuning) | 17 British flowers | 261 |
+| [Flowers classification (nickiscool0301)](https://github.com/nickiscool0301/flowersClassification) | baby's breath, and bouquets | 240 |
+| [Flowers Dataset (tomiristapen)](https://github.com/tomiristapen/Flowers-Dataset) | peonies | 182 |
+| [Wild flowers (aquaruiz)](https://github.com/aquaruiz/Flowers-Dataset) | wild flowers; most of them only for testing unknown flowers | 108 |
+
+Plant names, authors, years and native areas come from the **World Checklist of Vascular Plants** (Royal Botanic Gardens, Kew). The texts were written for this project.
+
+## Run it on your computer
+
+```bash
+git clone https://github.com/huzaifasddiquii/petalprint.git
+cd petalprint
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Tests: `pip install -r requirements-dev.txt`, then `pytest -q` (371 tests).
+
+## Put it online (Streamlit Community Cloud)
+
+1. Make a new repository on GitHub and upload everything in this folder. The network is stored in two parts, because GitHub's upload page takes files up to 25 MB. The folders `.streamlit` and `.github` are hidden on a Mac: press Cmd + Shift + . in Finder to see them, they have to be uploaded too.
+2. Open [share.streamlit.io](https://share.streamlit.io), choose **Create app**, pick the repository, and set the main file to `app.py`.
+3. Under **Advanced settings** choose Python 3.12, then press **Deploy**.
+
+## Teach it a new flower
+
+Collect 15 or more photos in one folder, then:
+
+```bash
+pip install torch
+python train/add_flower.py chicory photos/chicory
+```
+
+The script learns the flower in a few minutes on a normal laptop, checks that the old flowers are still recognised, and saves only when that check passes. In a trial it learned chicory from 25 photos and then recognised 20 of 20 other chicory photos, while the result for the old flowers stayed the same.
+
+## Project structure
+
+```
+app.py                  the page people see first
+pages/                  flower library, how it was built
+flower_engine.py        the model logic, no Streamlit inside
+ui.py  glyphs.py        drawing: sheet, season wheel, 167 flower drawings
+report.py               the PDF sheet
+data/                   facts of the 167 flowers, Kew facts of the other plants, test results
+model/                  the network in two parts, the finder, the trained heads
+train/                  photo damage, head training, add_flower.py
+notebooks/              check of the first notebook, training step by step
+tests/                  data, model and page tests
+```
+
+## Limits
+
+* It learned 137 flowers from photos. About one in 8 flowers from outside that list still gets a wrong name from the library.
+* A flower that is small in a wide photo is harder: 93% right instead of 100%. Move closer.
+* Some Indian flowers, such as gulmohar, palash, amaltas and jasmine, have no training photos yet. They are recognised through the general knowledge of the network, so their names need a second look.
+* Roses, lilies, begonias and a few others are named as a group. The app does not tell one garden rose from another.
+* Poison warnings describe the plant. They do not say anything about the one in your photo.
+* The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself.
+
+## Licences and thanks
+
+* TinyViT weights: Microsoft, MIT licence. Fonts: Rozha One and Mukta, SIL Open Font License.
+* The photo collections belong to their authors. Only eight sample photos are included here. Several collections do not state a licence, so ask before using the photos for anything commercial.
+* Plant names: WCVP, Royal Botanic Gardens, Kew, CC BY. Everyday words: WordNet, Princeton University.
+
+## Author
+
+**Huzaifa Siddiqui**, AIML Engineer
+
+[![GitHub](https://img.shields.io/badge/GitHub-huzaifasddiquii-181717?logo=github)](https://github.com/huzaifasddiquii)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Huzaifa%20Siddiqui-0A66C2?logo=linkedin)](https://www.linkedin.com/in/huzaifa-siddiqui-393b08247)
