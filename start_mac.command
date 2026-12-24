@@ -17,5 +17,5 @@ if ! cmp -s requirements.txt .venv/installed.txt; then
   .venv/bin/python -m pip install --quiet -r requirements.txt || { read -r -p "The installation failed. Check the internet connection. Press Enter to close." _; exit 1; }
   cp requirements.txt .venv/installed.txt
 fi
-echo "PetalPrint opens in your browser. Close this window to stop it."
+echo "Petals opens in your browser. Close this window to stop it."
 exec .venv/bin/python -m streamlit run app.py "$@"

@@ -12,7 +12,7 @@ fresh.check()
 import ui                   # noqa: E402
 from glyphs import glyph    # noqa: E402
 
-ui.frame("Flower library, PetalPrint")
+ui.frame("Flower library, Petals")
 ui.top_bar(2)
 
 
