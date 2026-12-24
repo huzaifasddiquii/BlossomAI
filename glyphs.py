@@ -379,6 +379,184 @@ def bud(a, b, c, n=0):
 
 # ---------------------------------------------------------------- which recipe for which flower
 Y, G, W, DK = "#f3b61f", "#d9dd6a", "#ffffff", "#5a2a1b"
+# ---------------------------------------------------------------- rare flowers with a shape of their own
+def bat(a, b, c, n=0):
+    s = "".join(f"<path d='M{x * .3:.0f},4 Q{x},{y} {x * 1.05:.0f},{y + 26}' stroke='{c}' stroke-width='1.3' fill='none'/>" for x, y in ((-46, 22), (-32, 30), (-18, 34), (-6, 36), (6, 36), (18, 34), (32, 30), (46, 22)))
+    for x in (-1, 1):
+        s += _p(f"M0,6 C{x * 8},-22 {x * 14},-52 {x * 40},-52 C{x * 62},-44 {x * 52},-6 0,6Z", a) + "".join(f"<path d='M{x * 2},2 Q{x * q},{r} {x * u},{v}' stroke='{b}' stroke-width='.9' fill='none' opacity='.75'/>" for q, r, u, v in ((14, -26, 30, -48), (22, -20, 44, -42), (26, -12, 50, -26)))
+    return s + "".join(f"<g transform='translate({x},{y})'>{_ring(5, 9, 8, b, .4, vein=False, w=.7)}<circle r='2.6' fill='{light(b, .55)}'/></g>" for x, y in ((-14, 8), (0, 4), (14, 8), (-7, 19), (8, 19)))
+
+
+def rafflesia(a, b, c, n=5):
+    s = _ring(5, 54, 47, a, 0, 0, vein=False, w=1.3)
+    s += "".join(f"<circle cx='{r * math.sin(math.radians(t + o)):.0f}' cy='{-r * math.cos(math.radians(t + o)):.0f}' r='{q}' fill='{b}'/>" for t in range(0, 360, 72) for r, o, q in ((42, -12, 3.4), (45, 9, 2.8), (33, 0, 3.2), (34, 20, 2.4), (35, -21, 2.2)))
+    return s + f"<circle r='24' fill='{light(a, .12)}' stroke='{dark(a, .3)}'/><circle r='17' fill='{c}'/>" + _dots(7, 8, 1.9, light(a, .3)) + f"<circle r='2' fill='{light(a, .3)}'/>"
+
+
+def titan(a, b, c, n=0):
+    s = _p("M-6,20 C-12,-20 -7,-50 0,-60 C8,-50 13,-20 7,20Z", c)
+    s += _p("M-14,44 C-46,26 -50,4 -44,-10 Q-36,-4 -31,-13 Q-24,-3 -17,-12 Q-8,-2 0,-10 Q9,-1 17,-12 Q24,-3 31,-13 Q37,-4 44,-10 C50,4 46,26 14,44Z", b)
+    s += "".join(f"<path d='M{x * .32:.0f},42 Q{x * .8:.0f},22 {x},-6' stroke='{dark(b, .3)}' stroke-width='1' fill='none'/>" for x in (-36, -24, -12, 0, 12, 24, 36))
+    return s + _p("M-14,40 C-46,26 -50,4 -44,-10 C-36,18 36,18 44,-10 C50,4 46,26 14,40Z", a) + f"<path d='M-9,42 h18 v14 h-18Z' fill='{LEAF}' stroke='{LEAF2}'/>"
+
+
+def pitcher(a, b, c, n=0):
+    s = f"<path d='M-46,-50 Q-30,-6 -22,24 Q-16,50 4,50' stroke='{LEAF2}' stroke-width='3.4' fill='none' stroke-linecap='round'/>"
+    s += _p("M-14,-22 C-22,8 -20,44 4,50 C30,52 34,14 28,-18Z", a) + "".join(f"<path d='M{x},-14 Q{x + 2},16 {x * .5 + 4:.0f},44' stroke='{b}' stroke-width='1.6' opacity='.7' fill='none'/>" for x in (-6, 4, 14, 22))
+    s += f"<ellipse cx='7' cy='-20' rx='22' ry='9' fill='{dark(a, .55)}' stroke='{b}' stroke-width='5'/>"
+    return s + _p("M-12,-30 C-14,-56 26,-60 30,-34 C18,-26 -2,-24 -12,-30Z", c)
+
+
+def tubes(a, b, c, n=0):
+    s = ""
+    for x, h, k in ((-24, -30, .82), (22, -36, .88), (-2, -50, 1)):
+        s += _p(f"M{x - 4},56 C{x - 7},20 {x - 14 * k:.0f},{h + 34} {x - 13 * k:.0f},{h + 10} L{x + 13 * k:.0f},{h + 10} C{x + 14 * k:.0f},{h + 34} {x + 7},20 {x + 4},56Z", a)
+        s += "".join(f"<path d='M{x + d},{h + 14} Q{x + d * .8:.0f},{h + 40} {x + d * .3:.0f},40' stroke='{b}' stroke-width='1' fill='none'/>" for d in (-7, 0, 7))
+        s += f"<ellipse cx='{x}' cy='{h + 10}' rx='{13 * k:.0f}' ry='5' fill='{dark(a, .5)}' stroke='{b}' stroke-width='1.6'/>" + _p(f"M{x - 4},{h + 6} C{x - 18 * k:.0f},{h - 4} {x - 13 * k:.0f},{h - 18} {x + 2},{h - 16} C{x + 17 * k:.0f},{h - 14} {x + 15 * k:.0f},{h} {x + 4},{h + 6}Z", c)
+    return s
+
+
+def puff(a, b, c, n=56):
+    s = "".join(f"<path d='M0,14 L{(44 + i * 7 % 9) * math.sin(math.radians(-112 + 224 * i / (n - 1))):.1f},{14 - (50 + i * 5 % 8) * math.cos(math.radians(-112 + 224 * i / (n - 1))):.1f}' stroke='{a if i % 3 else b}' stroke-width='1.5'/>" for i in range(n))
+    s += "".join(f"<circle cx='{(44 + i * 7 % 9) * math.sin(math.radians(-112 + 224 * i / (n - 1))):.1f}' cy='{14 - (50 + i * 5 % 8) * math.cos(math.radians(-112 + 224 * i / (n - 1))):.1f}' r='1.9' fill='{c}'/>" for i in range(n))
+    return s + _p("M-13,16 C-11,4 11,4 13,16 C8,26 -8,26 -13,16Z", LEAF, LEAF2) + f"<path d='M0,22 V58' stroke='{LEAF2}' stroke-width='3' stroke-linecap='round'/>" + "".join(_p(f"M0,{y} q{x * 14},-10 {x * 30},-2 q{-x * 14},10 {-x * 30},2Z", LEAF, LEAF2, .7) for y, x in ((40, 1), (48, -1)))
+
+
+def brush(a, b, c, n=0):
+    s = f"<path d='M0,-60 V56' stroke='#8a5a3a' stroke-width='3.4' stroke-linecap='round'/>"
+    for i in range(30):
+        y = -28 + i * 2.35
+        for x in (-1, 1):
+            r = 27 + (i * 7 + (x > 0) * 3) % 7
+            s += f"<path d='M0,{y:.0f} L{x * r},{y + 7 + i % 3:.0f}' stroke='{a if i % 3 else light(a, .25)}' stroke-width='1.7'/><circle cx='{x * r}' cy='{y + 7 + i % 3:.0f}' r='1.7' fill='{c}'/>"
+    return s + "".join(_p(f"M0,{y} q{x * 10},-12 {x * 32},-14 q{-x * 12},14 {-x * 32},14Z", LEAF, LEAF2, .8) for y, x in ((-34, 1), (-38, -1), (-48, 1), (-52, -1)))
+
+
+def claws(a, b, c, n=0):
+    s = f"<path d='M0,-60 Q3,-30 0,0 Q-3,30 0,56' stroke='{dark(a, .1)}' stroke-width='4.5' fill='none' stroke-linecap='round'/>"
+    for i, (y, k) in enumerate(((-40, 1), (-22, .97), (-4, .92), (14, .82), (31, .68), (45, .5))):
+        x = 1 if i % 2 else -1
+        s += f"<g transform='translate(0,{y}) scale({x * k:.2f},{k})'>" + _p("M0,-8 C18,-10 34,-4 52,14 C34,14 12,14 0,8Z", a) + _p("M22,-7 C34,-4 44,4 52,14 C44,13 34,13 26,12 C30,6 28,0 22,-7Z", b, w=.8) + f"<path d='M44,8 L52,14 L42,13Z' fill='{c}'/></g>"
+    return s
+
+
+def lantern(a, b, c, n=0):
+    s = f"<path d='M-34,56 Q-24,40 -10,40' stroke='{LEAF2}' stroke-width='3' fill='none' stroke-linecap='round'/>"
+    s += _p("M-12,46 C-26,42 -26,20 -8,22 C-6,4 -14,-10 -16,-22 L16,-22 C14,-8 8,4 7,18 C10,36 2,50 -12,46Z", a) + "".join(f"<circle cx='{x}' cy='{y}' r='1.7' fill='{c}'/>" for x, y in ((-2, 12), (3, 4), (-4, -2), (5, -10), (-8, -14), (-14, 34), (-7, 40)))
+    s += "".join(f"<path d='M{x},-22 Q{x * 1.5:.0f},-42 0,-58' stroke='{b}' stroke-width='5' fill='none' stroke-linecap='round'/>" for x in (-15, 0, 15))
+    return s + f"<ellipse cx='0' cy='-22' rx='16.5' ry='5' fill='{dark(a, .35)}' stroke='{dark(a, .3)}'/>" + _p("M-7,-50 Q0,-66 7,-50 Q0,-44 -7,-50Z", b)
+
+
+def spider(a, b, c, n=6):
+    s = _stem(8, 60, False)
+    s += "".join(f"<path d='M0,2 Q{x * .7:.0f},{y - 24} {x},{y}' stroke='{b}' stroke-width='1.5' fill='none'/><ellipse cx='{x}' cy='{y}' rx='3.6' ry='1.8' fill='{c}'/>" for x, y in ((-56, -26), (-44, -44), (-24, -56), (0, -60), (24, -56), (44, -44), (56, -26)))
+    return s + "".join(_p(f"M0,4 C{x * .35:.0f},{y - 22} {x * .9:.0f},{y - 20} {x},{y} C{x * .98:.0f},{y + 13} {x * .72:.0f},{y + 11} {x * .74:.0f},{y + 1} C{x * .66:.0f},{y - 9} {x * .3:.0f},{y - 8} 0,8Z", a, w=.9) for x, y in ((-46, 0), (46, 0), (-34, -24), (34, -24), (-22, 12), (22, 12), (-10, -30), (12, -30)))
+
+
+def webbed(a, b, c, n=6):
+    s = "".join(f"<path d='M0,0 Q{44 * math.sin(math.radians(t)):.0f},{-44 * math.cos(math.radians(t)):.0f} {58 * math.sin(math.radians(t + 16)):.0f},{-58 * math.cos(math.radians(t + 16)):.0f}' stroke='{dark(a, .22)}' stroke-width='6.4' fill='none' stroke-linecap='round'/><path d='M0,0 Q{44 * math.sin(math.radians(t)):.0f},{-44 * math.cos(math.radians(t)):.0f} {58 * math.sin(math.radians(t + 16)):.0f},{-58 * math.cos(math.radians(t + 16)):.0f}' stroke='{a}' stroke-width='4.4' fill='none' stroke-linecap='round'/>" for t in range(0, 360, 60))
+    s += _ring(6, 27, 21, a, .1, 30, vein=False) + f"<circle r='17' fill='{a}'/><circle r='8' fill='{b}'/>"
+    return s + "".join(f"<g transform='rotate({t})'><path d='M0,-22 V-38' stroke='{b}' stroke-width='1.6'/><ellipse cy='-39' rx='5' ry='2' fill='{c}'/></g>" for t in range(30, 390, 60))
+
+
+def ghost(a, b, c, n=0):
+    s = "".join(f"<path d='M-60,{y} Q-20,{y - 12} 60,{y + 6}' stroke='{b}' stroke-width='5' fill='none' stroke-linecap='round' opacity='.9'/>" for y in (-46, -34)) + f"<path d='M4,-40 Q12,-24 0,-12' stroke='{b}' stroke-width='2' fill='none'/>"
+    s += "".join(_p(f"M0,-8 C{x * 12},-20 {x * 34},-22 {x * 40},-10 C{x * 28},-6 {x * 12},0 0,-2Z", light(a, .1), dark(a, .3)) for x in (-1, 1)) + _p("M-5,-10 Q0,-34 5,-10Z", a, dark(a, .3))
+    s += _p("M0,-8 C-16,-4 -20,12 -13,20 C-22,32 -30,42 -22,58 C-12,48 -10,34 0,26 C10,34 12,48 22,58 C30,42 22,32 13,20 C20,12 16,-4 0,-8Z", a, dark(a, .3))
+    return s + f"<circle cx='0' cy='2' r='4.4' fill='{c}'/><path d='M-7,12 q7,5 14,0' stroke='{dark(a, .3)}' fill='none'/>"
+
+
+def monkey(a, b, c, n=0):
+    s = "".join(f"<path d='M0,0 L{x},{y}' stroke='{dark(a, .12)}' stroke-width='3.4' stroke-linecap='round'/>" for x, y in ((0, -60), (-54, 40), (54, 40)))
+    s += _p("M0,-42 C22,-26 40,8 38,24 C20,38 -20,38 -38,24 C-40,8 -22,-26 0,-42Z", a) + "".join(f"<path d='M{x},{y} l2.6,-4' stroke='{dark(a, .3)}' stroke-width='1.1'/>" for x, y in ((-22, 0), (-28, 14), (22, 0), (28, 14), (-14, -16), (14, -16), (-8, -26), (8, -26), (-18, 26), (18, 26)))
+    s += f"<ellipse cx='0' cy='6' rx='17' ry='18' fill='{b}' stroke='{dark(b, .3)}'/><circle cx='-6.5' cy='-1' r='3.4' fill='#2a1712'/><circle cx='6.5' cy='-1' r='3.4' fill='#2a1712'/><circle cx='-5.6' cy='-2' r='1' fill='#fff'/><circle cx='7.4' cy='-2' r='1' fill='#fff'/>"
+    return s + f"<path d='M0,2 L-3.4,8 L3.4,8Z' fill='{dark(b, .45)}'/>" + _p("M-11,12 C-12,26 12,26 11,12 Q0,18 -11,12Z", c)
+
+
+def bee(a, b, c, n=0):
+    s = _stem(34, 60, True) + _ring(3, 48, 25, a, .5, 0) + "".join(f"<g transform='rotate({t})'>{_p(_petal(26, 9, .6), light(c, .2))}</g>" for t in (-50, 50))
+    s += _p("M-17,2 C-26,22 -18,44 0,46 C18,44 26,22 17,2 Q0,-10 -17,2Z", b) + f"<path d='M-14,10 Q0,2 14,10 Q8,22 0,20 Q-8,22 -14,10Z' fill='{light(b, .35)}' stroke='{c}' stroke-width='2.4'/><path d='M-19,28 Q0,38 19,28 M-14,38 Q0,46 14,38' stroke='{c}' stroke-width='2.6' fill='none'/>"
+    return s + _p("M-5,-2 C-6,-14 6,-14 5,-2Z", c)
+
+
+def duck(a, b, c, n=0):
+    s = f"<path d='M6,58 Q0,40 4,22' stroke='{b}' stroke-width='3' fill='none' stroke-linecap='round'/>"
+    s += _p("M-4,18 C-30,10 -44,18 -52,34 C-34,34 -14,34 2,26Z", light(a, .15)) + _p("M4,20 C30,10 46,18 54,32 C36,34 16,34 2,26Z", dark(a, .06)) + _p("M-14,8 C-16,30 20,34 24,10 C14,2 -4,0 -14,8Z", a)
+    s += f"<path d='M-8,10 C-18,-8 -14,-22 -4,-28' stroke='{a}' stroke-width='7' fill='none' stroke-linecap='round'/>" + _p("M-14,-30 C-12,-52 18,-54 20,-34 C20,-22 4,-18 -4,-20 C-10,-22 -14,-24 -14,-30Z", dark(a, .14))
+    return s + _p("M16,-40 C30,-42 40,-34 42,-28 C32,-26 22,-26 16,-28Z", c) + "<circle cx='6' cy='-38' r='3' fill='#1d1010'/><circle cx='7' cy='-39' r='1' fill='#fff'/>"
+
+
+def trousers(a, b, c, n=0):
+    s = f"<path d='M-56,-26 Q-10,-58 56,-36' stroke='{dark(LEAF2, .1)}' stroke-width='2.6' fill='none' stroke-linecap='round'/>"
+    for x, y, k in ((-38, -26, .8), (-8, -34, 1), (26, -34, .92)):
+        s += f"<g transform='translate({x},{y}) scale({k})'><path d='M0,-8 V2' stroke='{LEAF2}' stroke-width='1.6'/>" + _p("M0,2 C-8,0 -20,-6 -24,2 C-24,20 -16,34 -7,42 L7,42 C16,34 24,20 24,2 C20,-6 8,0 0,2Z", a, dark(a, .3)) + _p("M-8,42 Q-13,54 -4,53 L0,46 L4,53 Q13,54 8,42Z", b) + f"<path d='M0,2 V40' stroke='{dark(a, .25)}'/></g>"
+    return s
+
+
+def pipe(a, b, c, n=0):
+    s = f"<path d='M-20,-60 Q-24,-40 -14,-26' stroke='{LEAF2}' stroke-width='3' fill='none' stroke-linecap='round'/>" + _p("M-14,-28 C-34,-22 -44,8 -26,26 C-14,38 2,30 4,14 L-8,8 C-10,16 -18,14 -20,6 C-22,-6 -12,-14 -6,-20Z", light(b, .25))
+    s += _p("M6,-34 C40,-46 60,-10 44,16 C36,34 20,40 12,58 C8,38 -14,26 -14,4 C-14,-16 -4,-30 6,-34Z", a)
+    s += "".join(f"<path d='M14,0 Q{x},{y} {u},{v}' stroke='{b}' stroke-width='1.8' fill='none'/>" for x, y, u, v in ((30, -20, 38, -30), (36, -4, 48, -2), (30, 14, 36, 22), (14, 20, 14, 42), (0, 14, -4, 20), (2, -12, 6, -28), (22, -24, 22, -36)))
+    return s + f"<ellipse cx='14' cy='0' rx='9' ry='11' fill='{c}' stroke='{b}' stroke-width='2'/>"
+
+
+def lips(a, b, c, n=0):
+    s = "".join(_p(f"M0,{y} C{x * 16},{y - 14} {x * 44},{y - 10} {x * 56},{y + 14} C{x * 36},{y + 16} {x * 14},{y + 14} 0,{y + 12}Z", LEAF, LEAF2) for x, y in ((-1, 30), (1, 30)))
+    s += _p("M-46,-4 C-34,-30 -12,-38 0,-24 C12,-38 34,-30 46,-4 C24,-10 10,-4 0,-4 C-10,-4 -24,-10 -46,-4Z", a) + _p("M-46,-2 C-30,34 30,34 46,-2 C24,4 10,2 0,2 C-10,2 -24,4 -46,-2Z", dark(a, .08))
+    return s + f"<path d='M-26,-20 Q-16,-28 -8,-22 M-20,16 Q0,26 20,16' stroke='{light(a, .5)}' stroke-width='3' fill='none' stroke-linecap='round'/>" + "".join(f"<g transform='translate({x},-1) scale(.5)'>{_ring(5, 13, 11, b, .4, vein=False, w=.9)}<circle r='3' fill='{c}'/></g>" for x in (-8, 6))
+
+
+def alien(a, b, c, n=0):
+    s = f"<path d='M0,-20 Q-4,-50 8,-60' stroke='{LEAF2}' stroke-width='3' fill='none'/>" + _p("M-24,-18 C-26,-44 26,-44 24,-18 C16,-8 -16,-8 -24,-18Z", a) + _p("M-30,-12 C-48,14 -34,54 0,56 C34,54 48,14 30,-12 C14,-2 -14,-2 -30,-12Z", a)
+    s += "".join(f"<circle cx='{x}' cy='{y}' r='2.4' fill='{b}'/>" for x, y in ((-16, 4), (0, 6), (16, 4), (-22, 14), (22, 14), (-9, 12), (9, 12), (-12, -28), (12, -28))) + "<circle cx='-8' cy='-22' r='3.6' fill='#2a1712'/><circle cx='8' cy='-22' r='3.6' fill='#2a1712'/>"
+    return s + _p("M-34,26 C-22,40 22,40 34,26 C36,36 24,48 0,48 C-24,48 -36,36 -34,26Z", c, "#c9b9a8")
+
+
+def threads(a, b, c, n=0):
+    s = "".join(f"<path d='M0,0 q{(26 + i % 5) * math.sin(math.radians(9 * i)):.0f},{-(26 + i % 5) * math.cos(math.radians(9 * i)):.0f} {(48 + i * 7 % 9) * math.sin(math.radians(9 * i + (10 if i % 2 else -10))):.0f},{-(48 + i * 7 % 9) * math.cos(math.radians(9 * i + (10 if i % 2 else -10))):.0f}' stroke='{dark(a, .18)}' stroke-width='1.2' fill='none'/>" for i in range(40))
+    return s + _ring(n or 5, 27, 24, a, .6) + f"<circle r='6' fill='{b}'/><circle r='2.6' fill='{c}'/>"
+
+
+def stamens(a, b, c, n=4):
+    s = _ring(n, 50, 236 / n, a, .1, 45 if n == 4 else 0) + "".join(f"<path d='M0,0 L{(25 + i * 5 % 8) * math.sin(math.radians(8 * i)):.1f},{-(25 + i * 5 % 8) * math.cos(math.radians(8 * i)):.1f}' stroke='{b}' stroke-width='1.6'/><circle cx='{(25 + i * 5 % 8) * math.sin(math.radians(8 * i)):.1f}' cy='{-(25 + i * 5 % 8) * math.cos(math.radians(8 * i)):.1f}' r='1.8' fill='{c}'/>" for i in range(45))
+    return s + f"<circle r='6' fill='{light(b, .3)}'/>"
+
+
+def saffron(a, b, c, n=0):
+    s = tulip(a, b, c)
+    return s + "".join(f"<path d='M0,-24 Q{x * .5:.0f},-50 {x},{y}' stroke='{b}' stroke-width='3.6' fill='none' stroke-linecap='round'/>" for x, y in ((-24, -36), (4, -58), (26, -32)))
+
+
+def fringed(a, b, c, n=0):
+    s = _stem(24, 60, True)
+    for x in (-1, 1):
+        s += "".join(f"<path d='M{x * 8},2 Q{x * 30},{-26 + i * 5} {x * (46 + i % 3 * 4)},{-34 + i * 8}' stroke='{a}' stroke-width='3' fill='none' stroke-linecap='round'/><path d='M{x * 8},2 Q{x * 30},{-26 + i * 5} {x * (46 + i % 3 * 4)},{-34 + i * 8}' stroke='{dark(a, .28)}' stroke-width='.7' fill='none'/>" for i in range(8)) + _p(f"M0,-2 C{x * 14},-30 {x * 40},-28 {x * 40},-2 C{x * 36},16 {x * 14},14 0,8Z", a, dark(a, .28))
+    return s + _p("M-5,-4 C-9,14 -5,30 0,42 C5,30 9,14 5,-4Z", a, dark(a, .28)) + _p("M0,-2 C-12,-10 -10,-30 0,-34 C10,-30 12,-10 0,-2Z", b) + f"<circle cy='2' r='4' fill='{c}'/>"
+
+
+def crown_bells(a, b, c, n=0):
+    s = _stem(-10, 60, False) + "".join(f"<path d='M0,-30 Q{x * .6:.0f},{y - 14} {x},{y}' stroke='{LEAF2}' stroke-width='5' fill='none' stroke-linecap='round'/>" for x, y in ((-30, -48), (-16, -58), (0, -62), (16, -58), (30, -48), (-38, -34), (38, -34)))
+    return s + "".join(f"<g transform='translate({x},{y}) scale({k})'>" + _p("M-9,-14 C-18,-4 -16,14 -20,26 Q-10,20 -7,30 Q0,22 7,30 Q10,20 20,26 C16,14 18,-4 9,-14 Q0,-20 -9,-14Z", a) + f"<path d='M-4,-14 V24 M4,-14 V24' stroke='{b}' fill='none'/><path d='M0,24 V35' stroke='{c}' stroke-width='3' stroke-linecap='round'/></g>" for x, y, k in ((-33, -12, .8), (33, -12, .8), (-13, -8, .95), (13, -8, .95)))
+
+
+def raceme_up(a, b, c, n=0):
+    s = f"<path d='M0,58 V-50' stroke='{b}' stroke-width='3.4' stroke-linecap='round'/>"
+    for i, (y, k) in enumerate(((30, 1), (14, .95), (-2, .86), (-17, .74), (-31, .6))):
+        s += "".join(f"<g transform='translate({x * 17 * k:.0f},{y}) scale({k * .56:.2f}) rotate({i * 23})'>{_ring(5, 30, 27, a, 0, vein=False)}<circle r='6' fill='{c}'/></g>" for x in (-1, 1))
+    return s + "".join(f"<circle cx='{x}' cy='{y}' r='4' fill='{b}'/>" for x, y in ((-5, -42), (5, -44), (0, -52)))
+
+
+def sleeping(a, b, c, n=0):
+    s = f"<path d='M-26,-58 Q4,-60 4,-36' stroke='{LEAF2}' stroke-width='3.2' fill='none' stroke-linecap='round'/>" + _p("M-6,-26 C-24,-4 -20,28 2,40 C24,28 30,-4 14,-26 Q4,-34 -6,-26Z", a)
+    s += f"<path d='M-4,-24 C-12,0 -4,24 4,38 M4,-28 C10,0 -2,20 0,39 M11,-24 C20,0 10,24 4,38' stroke='{b}' stroke-width='1.8' fill='none'/><path d='M3,38 V56' stroke='{light(a, .3)}' stroke-width='3'/>" + "".join(f"<circle cx='{x}' cy='{y}' r='2.6' fill='{c}'/>" for x, y in ((-2, 50), (8, 50), (0, 57), (7, 57)))
+    return s + _p("M-12,-22 L-8,-38 L-1,-28 L4,-42 L9,-28 L17,-38 L20,-22 Q4,-14 -12,-22Z", LEAF, LEAF2)
+
+
+def angel(a, b, c, n=0):
+    s = f"<path d='M-34,-58 Q-4,-62 0,-46' stroke='{LEAF2}' stroke-width='3.2' fill='none' stroke-linecap='round'/>" + _p("M-7,-26 C-8,2 -18,20 -40,36 Q-28,38 -24,50 Q-12,42 0,54 Q12,42 24,50 Q28,38 40,36 C18,20 8,2 7,-26Z", a)
+    return s + f"<path d='M-3,-24 C-4,8 -10,28 -24,48 M0,-24 V52 M3,-24 C4,8 10,28 24,48' stroke='{b}' stroke-width='1.6' fill='none'/>" + _p("M-8,-20 C-12,-40 -6,-50 0,-52 C6,-50 12,-40 8,-20 Q0,-14 -8,-20Z", LEAF, LEAF2)
+
+
 SPEC = {
     "lotus": (lotus, "#f08bb4", "#3b8a5a", Y), "water_lily": (waterlily, "#c77fd6", W, Y), "rose": (rose, "#d3214b", W, Y), "wild_rose": (notched, "#f4a6c1", "#fff3c4", Y),
     "marigold": (pompom, "#f58a07", "#ffc22e", Y), "hibiscus": (trumpet, "#dc2340", "#8f1030", Y), "sunflower": (sunflower, "#fbb917", Y, "#5b3218"), "frangipani": (pinwheel, "#fffaf0", "#ffd23f", "#f5a300"),
@@ -402,6 +580,22 @@ SPEC = {
     "jasmine": (star, "#ffffff", "#f6f2da", G, 8), "tuberose": (spike, "#fdfaf2", W, "#e9e2b5", 9), "gulmohar": (branch, "#e8351d", "#ffd166", Y), "amaltas": (raceme, "#f9cf1d", W, "#a07200"), "palash": (branch, "#f0641a", "#a83208", "#5a1a05", 4), "kachnar": (branch, "#d982c4", "#f7e6f2", "#8f1f6a"), "semal": (branch, "#d8312a", "#7a1416", Y), "tamhan": (spike, "#a65fc0", W, Y, 8), "crape_myrtle": (umbel, "#e35d9c", W, Y, 6), "yellow_oleander": (bell, "#f9cf1d", W, "#b07d00"), "allamanda": (trumpet, "#fbc91a", "#e7a10c", "#a35c00"),
     "zinnia": (pompom, "#e53b5a", "#f7a1ad", Y, 15), "moss_rose": (rose, "#ee3f83", W, Y), "night_cereus": (waterlily, "#ffffff", W, Y), "raat_ki_rani": (umbel, "#eef3c8", W, "#b9c46a"), "four_o_clock": (funnel, "#dd2f86", "#f06eb0", "#fff0c0"), "water_hyacinth": (spike, "#a98fdc", W, "#f7d23a", 7), "cherry_blossom": (branch, "#f9c4d6", "#e8709f", "#b5385f"), "lilac": (plume, "#ab84d8", "#d8c2f0", W), "wisteria": (raceme, "#a78be0", W, "#f2e9a0"), "cornflower": (spiky, "#3f62d8", "#6b86ea", W, 26), "edelweiss": (star_felt, "#f3f4ea", W, "#e2c044"),
     "hollyhock": (notched, "#d63d78", "#6b1238", Y), "lupine": (spike, "#6a4fc4", W, "#f4a9d0", 10), "fuchsia": (fuchsia, "#df2f63", "#7a3fae", "#f3b6cf"), "plumbago": (umbel, "#8fb4ee", W, "#4a6fc0"), "bleeding_heart": (hearts, "#e4447e", W, W), "mustard": (umbel, "#f8d21c", W, "#a0a02a", 4), "coral_tree": (flame, "#e02c22", "#c21c1c", "#5a1a05"), "larkspur": (spike, "#4f55d0", W, "#f0f0ff", 9),
+    "white_bat_flower": (bat, "#fbf7fb", "#5b2a63", "#8a6a94"), "black_bat_flower": (bat, "#3d1f36", "#25101f", "#5a3550"), "rafflesia": (rafflesia, "#c23b22", "#f3c9a8", "#5a120c"), "titan_arum": (titan, "#8fae5a", "#7d1f3a", "#e3cf7a"), "elephant_yam": (titan, "#9aa36a", "#6d1f35", "#5a1830"),
+    "dragon_arum": (hood, "#7a1636", W, "#2a0d18"), "ghost_orchid": (ghost, "#fdfdf6", "#7f9a6a", "#d9e6a0"), "monkey_orchid": (monkey, "#a8442f", "#f3dcb8", "#fbeedd"), "bee_orchid": (bee, "#e59ac6", "#5a2a18", "#f0c33a"), "naked_man_orchid": (mouths, "#d79ad6", W, "#9a3f8f"), "flying_duck_orchid": (duck, "#8a2f2a", "#6d7a3a", "#c9803a"),
+    "egret_orchid": (fringed, "#ffffff", "#cfe3b0", "#b9d27a"), "dove_orchid": (orchid, "#fffdf4", "#f7efdc", "#c9629a"), "swaddled_babies": (tulip, "#fbf3dc", W, Y), "yellow_ladys_slipper": (slipper, "#8a3f2a", "#f7cf2c", "#b98a10"), "foxtail_orchid": (raceme, "#e88fc0", W, "#a8347a"), "vanilla": (orchid, "#dfe8a0", "#f2d977", "#c9a11a"),
+    "jade_vine": (raceme, "#3fc0a8", W, "#1f7a70"), "parrots_beak": (flame, "#ee4a22", "#f7932a", "#8a1f10"), "chocolate_cosmos": (daisy, "#5a1a1f", Y, "#2f0d10", 8), "blue_poppy": (poppy, "#4f9be8", "#f2c230", "#8fae4a"), "brahma_kamal": (lotus, "#e6edc0", "#7a3f8a", Y), "neelakurinji": (spike, "#7a78d6", W, "#d6d6ff", 9), "karvi": (bells, "#7d5fc9", W, W),
+    "cobra_lily": (hood, "#6f8a4a", W, "#7a2f4a"), "giant_himalayan_lily": (lily, "#fffaf0", "#b5304a", "#d9e6a0"), "hot_lips": (lips, "#dd1c2e", W, Y), "happy_alien": (alien, "#f2a21c", "#a33412", "#ffffff"), "cannonball_tree": (rafflesia, "#ee7f8a", "#fbd0c8", "#f7d977"), "starfish_flower": (star, "#e8cf8a", "#8f2f2a", "#8f2f2a"),
+    "pitcher_plant": (pitcher, "#9ab84a", "#b3322e", "#8aa53f"), "trumpet_pitcher": (tubes, "#a9c46a", "#b8364a", "#f3efe6"), "ghost_pipe": (bells, "#fbfbf4", W, "#e6e0d0"), "dutchmans_breeches": (trousers, "#fdfaf4", "#f5c53a", W), "torch_ginger": (bracts, "#e23f63", "#f6d34a", "#ffe9a8"), "beehive_ginger": (cone, "#f2b13a", "#8fb06b", "#c9502a"),
+    "shell_ginger": (raceme, "#fbe3e8", W, "#e2563f"), "hanging_heliconia": (claws, "#dd2a2e", "#f8c72e", "#5fa04a"), "desert_pea": (pea, "#d81e2a", "#1d0d10", "#a81420"), "kangaroo_paw": (claws, "#4f9a4a", "#b7d98a", "#c22a2a"), "waratah": (cone, "#c8142e", "#c8142e", "#ff6a7a"), "banksia": (brush, "#e8a02a", W, "#b5601a"), "pincushion_protea": (puff, "#f0702a", "#f79a3a", "#ffd95a"),
+    "gymea_lily": (cone, "#b8203a", "#7a1428", "#f07a8a"), "bottlebrush": (brush, "#dc2434", W, "#f8d24a"), "skeleton_flower": (five, "#f6fbfb", "#dfe9a0", "#f2c230", 6), "strawflower": (pompom, "#f3b21c", "#ee7a1a", Y, 18), "red_spider_lily": (spider, "#dc1f36", "#ef6070", "#f2c06a"), "blood_lily": (puff, "#e22c3a", "#f0596a", "#ffd23a"),
+    "white_spider_lily": (webbed, "#ffffff", "#9fbf6a", "#f0a01e"), "crinum": (spider, "#fdfaf8", "#c97aa6", "#d98a3a"), "blue_puya": (spike, "#18a08f", W, "#f58a1c", 9), "silversword": (cone_daisy, "#b8c4c0", W, "#7a2340"), "dutchmans_pipe": (pipe, "#e9dcc0", "#7a2438", "#4a0f20"), "hoya": (umbel, "#f7c9d6", W, "#c22a55"), "chenille_plant": (plume, "#d81e44", "#ee4a66", W),
+    "candle_bush": (spike, "#f7b91c", W, "#e8860e", 10), "powder_puff": (puff, "#e2203a", "#f0506a", "#ffd9de"), "rangoon_creeper": (umbel, "#e8506f", W, "#fff3e6"), "crown_flower": (star, "#c9a8dc", "#efe3f7", "#7a4a9a"), "ashoka": (umbel, "#f58220", W, "#d8341c", 4), "kadamba": (ball, "#f6b53a", "#f9cf6a", "#fffbe8"), "son_champa": (star, "#f6a83a", "#cfd07a", "#a8822a", 9),
+    "nag_kesar": (stamens, "#fffdf6", "#f5c21c", "#e8930e"), "bakul": (star, "#f7efcf", "#e6d29a", "#a8843a", 12), "lantern_flower": (lantern, "#d9d5a0", "#7a3a5a", "#8a3f4a"), "bladderwort": (mouths, "#7a68d6", W, "#f6e07a"), "balsam": (rose, "#ee5f9a", W, Y), "busy_lizzie": (five, "#f2597a", "#ffffff", "#c22a4a"), "sea_poison_tree": (puff, "#f9eef2", "#f2c9d6", "#e2609a"),
+    "baobab": (stamens, "#fffdf4", "#f3e3b0", "#d9a83a", 5), "snake_gourd": (threads, "#ffffff", "#e9efc8", "#b9c46a"), "crown_imperial": (crown_bells, "#f06a1c", "#a83a0e", "#f9d34a"), "globe_amaranth": (ball, "#b5359a", "#d25fb8", "#fbe6a0"), "spider_flower": (spider, "#e87ab8", "#d9579f", "#8a4a7a"), "red_hot_poker": (cone, "#e8431c", "#f8c52a", "#ffd95a"),
+    "agapanthus": (umbel, "#6a7be0", W, "#dfe5ff"), "persian_buttercup": (rose, "#f5873a", W, G), "poppy_anemone": (poppy, "#d9264a", "#2a1530", "#1d0f22", 6), "freesia": (bells, "#f7c52a", W, W), "rain_lily": (lily, "#f08ab8", "#f08ab8", "#e6efb0"), "flame_vine": (raceme, "#f47a1a", W, "#d9560e"), "blue_trumpet_vine": (funnel, "#8f9fee", "#b9c4f7", "#f7e08a"),
+    "mysore_trumpet_vine": (raceme, "#f7c21c", W, "#a8321c"), "jacaranda": (bells, "#8a78dc", W, W), "pink_trumpet_tree": (trumpet, "#f0a3c6", "#d9749f", "#f7d34a"), "copperpod": (raceme_up, "#f9c21a", "#a85a2a", "#e8960e"), "peacock_flower": (branch, "#ee3f1c", "#f9b31c", "#d8241c", 5), "sleeping_hibiscus": (sleeping, "#dd1f33", "#a31224", "#f7d06a"),
+    "pagoda_flower": (cone, "#ee5a2a", "#b8361a", "#ffd9a8"), "bleeding_heart_vine": (hearts, "#fbf8f4", "#d8182e", "#d8182e"), "medinilla": (raceme, "#f07fae", W, "#c93f7a"), "yesterday_today_tomorrow": (five, "#8a6ad6", "#ffffff", "#cfc0f2"), "angels_trumpet": (angel, "#fbe9b0", "#f2cf7a", "#c9a84a"), "giant_water_lily": (waterlily, "#f7dbe6", W, "#e8a0b8"),
+    "scarlet_sage": (mouths, "#e01f22", W, "#ff7a6a"), "lollipop_plant": (cone, "#f9bf1c", "#e09a0e", "#fffdf2"), "saffron": (saffron, "#9a78d8", "#d8261c", Y), "opium_poppy": (poppy, "#f3dfee", "#7a3f8a", "#9fb77a"), "firecracker_plant": (raceme, "#e2272c", W, "#ff8a6a")
 }
 
 

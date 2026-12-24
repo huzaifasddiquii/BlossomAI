@@ -32,7 +32,8 @@ def test_start_page():
 
 
 @pytest.mark.parametrize("button, words", [("The same lotus, painted yellow", ["<h2>Lotus</h2>", "Nelumbo nucifera"]), ("Not a flower", ["NO FLOWER HERE", "This is not a photo of a flower"]),
-                                           ("A poisonous one", ["Very poisonous"]), ("Several flowers together", ["kinds of flower in this photo"])])
+                                           ("A poisonous one", ["Very poisonous"]), ("Several flowers together", ["kinds of flower in this photo"]),
+                                           ("White bat flower", ["<h2>White Bat Flower</h2>", "Tacca integrifolia", "Rare or unusual"])])
 def test_sample_photos(button, words):
     at = run()
     next(b for b in at.button if b.label == button).click().run()
@@ -53,6 +54,12 @@ def test_library_detail_and_search():
     assert not at.exception and "Jasmine" in text(at)
     at.text_input[0].set_value("no such flower").run()
     assert at.info
+
+
+def test_library_shows_only_the_rare_ones():
+    at = run("pages/library.py")
+    at.selectbox[0].set_value("Rare or unusual").run()
+    assert not at.exception and "Jade Vine" in text(at) and "Marigold" not in text(at)
 
 
 class Answer(io.BytesIO):
@@ -137,3 +144,30 @@ def test_waiting_names_the_real_steps(engine, photo):
     lens = ui.waiting(photo("lotus.jpg"))
     assert "class='now'>Reading its shape" in lens(1) and "class='done'>Finding" in lens(1)
     assert lens(0).split("<ol")[0] == lens(2).split("<ol")[0]                                    # the photo part stays the same, so the lens glides on
+
+
+def test_sheet_of_a_flower_added_with_the_script():
+    """add_flower.py writes an empty sheet; it must have every field that the pages read"""
+    import re
+    src = open(os.path.join(APP_DIR, "train", "add_flower.py"), encoding="utf-8").read()
+    made = re.search(r"facts\.append\((dict\(.*?\))\)\n", src, re.S).group(1)
+    keys = set(eval(made, dict(a=type("A", (), {"flower": "chicory"}), name="Chicory")))
+    real = json.load(open(os.path.join(APP_DIR, "data", "flowers.json"), encoding="utf-8"))
+    assert keys == set.union(*(set(f) for f in real))
+
+
+def test_old_modules_leave_the_memory_after_an_update(monkeypatch):
+    import sys
+    import fresh
+    kept = {m: sys.modules[m] for m in fresh.MODULES}
+    try:
+        fresh.check()
+        assert all(sys.modules.get(m) is kept[m] for m in fresh.MODULES)
+        clock = os.path.getmtime
+        monkeypatch.setattr(os.path, "getmtime", lambda f: clock(f) + (1000 if str(f).endswith("ui.py") else 0))
+        fresh.check()
+        assert not any(m in sys.modules for m in fresh.MODULES)
+    finally:
+        monkeypatch.undo()
+        sys.modules.update(kept)
+        fresh.SEEN = fresh._times()

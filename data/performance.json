@@ -1,187 +1,190 @@
 {
- "n_classes": 137,
- "n_extended": 30,
- "n_more": 3154,
+ "n_classes": 267,
+ "n_more": 3094,
  "photos": {
-  "train": 17766,
-  "val": 1881,
-  "test": 5474,
-  "collected": 46466,
-  "not_flowers": 5156
+  "train": 21376,
+  "val": 2358,
+  "test": 6630,
+  "collected": 52443,
+  "not_flowers": 6474
  },
- "views": 82703,
- "test": 0.9831932773109243,
- "top3": 0.9906832298136646,
- "macro": 0.9838341373588276,
- "recoloured": 0.9671717171717171,
- "n_recoloured": 2772,
+ "views": 139144,
+ "test": 0.9803921568627451,
+ "top3": 0.9897435897435898,
+ "macro": 0.9781393247968748,
+ "recoloured": 0.9297475301866082,
+ "n_recoloured": 5466,
  "damage": [
   {
    "id": "clean",
    "name": "Normal photo",
-   "n": 924,
-   "acc": 0.9978354978354979,
-   "plain": 0.9978354978354979
+   "n": 1822,
+   "acc": 0.9846322722283205,
+   "plain": 0.9802414928649835
   },
   {
    "id": "yellow",
    "name": "Petals painted yellow",
-   "n": 924,
-   "acc": 0.9718614718614719,
-   "plain": 0.8441558441558441
+   "n": 1822,
+   "acc": 0.9324917672886938,
+   "plain": 0.7733260153677278
   },
   {
    "id": "blue",
    "name": "Petals painted blue",
-   "n": 924,
-   "acc": 0.9664502164502164,
-   "plain": 0.7619047619047619
+   "n": 1822,
+   "acc": 0.9270032930845225,
+   "plain": 0.6652030735455543
   },
   {
    "id": "hue",
    "name": "All colours turned",
-   "n": 924,
-   "acc": 0.9632034632034632,
-   "plain": 0.8084415584415584
+   "n": 1822,
+   "acc": 0.9297475301866082,
+   "plain": 0.747530186608123
   },
   {
    "id": "gray",
    "name": "Black and white",
-   "n": 924,
-   "acc": 0.9588744588744589,
-   "plain": 0.8625541125541125
+   "n": 1822,
+   "acc": 0.9242590559824369,
+   "plain": 0.7678375411635565
   },
   {
    "id": "negative",
    "name": "Negative",
-   "n": 924,
-   "acc": 0.9967532467532467,
-   "plain": 0.9945887445887446
+   "n": 1822,
+   "acc": 0.9840834248079035,
+   "plain": 0.9791437980241493
   },
   {
    "id": "upside_down",
    "name": "Upside down",
-   "n": 924,
-   "acc": 0.9891774891774892,
-   "plain": 0.9696969696969697
+   "n": 1822,
+   "acc": 0.9769484083424808,
+   "plain": 0.9341383095499451
   },
   {
    "id": "rot90",
    "name": "Turned on its side",
-   "n": 924,
-   "acc": 0.9945887445887446,
-   "plain": 0.9837662337662337
+   "n": 1822,
+   "acc": 0.9720087815587267,
+   "plain": 0.9538968166849616
   },
   {
    "id": "bad_crop",
    "name": "Only a third of the photo left",
-   "n": 924,
-   "acc": 0.9848484848484849,
-   "plain": 0.9826839826839827
+   "n": 1822,
+   "acc": 0.9698133918770582,
+   "plain": 0.960482985729967
   },
   {
    "id": "small",
    "name": "Flower small in the frame",
-   "n": 924,
-   "acc": 0.9318181818181818,
-   "plain": 0.8582251082251082
+   "n": 1822,
+   "acc": 0.8446761800219539,
+   "plain": 0.7239297475301866
   },
   {
    "id": "whatsapp",
    "name": "Blurred and heavily compressed",
-   "n": 924,
-   "acc": 0.9686147186147186,
-   "plain": 0.9545454545454546
+   "n": 1822,
+   "acc": 0.9324917672886938,
+   "plain": 0.8918770581778266
   },
   {
    "id": "dark",
    "name": "Very dark",
-   "n": 924,
-   "acc": 0.9978354978354979,
-   "plain": 0.9978354978354979
+   "n": 1822,
+   "acc": 0.9829857299670691,
+   "plain": 0.9791437980241493
   }
  ],
- "unknown_caught": 0.88,
+ "unknown_caught": 0.868,
  "unknown_n": 1050,
  "unknown_species": 40,
  "unknown_named_right": 0.756,
- "not_flower": 0.9818181818181818,
- "n_not_flower": 220,
- "other_source": 0.9285714285714286,
+ "not_flower": 0.980544747081712,
+ "n_not_flower": 514,
+ "other_source": 0.9085714285714286,
  "n_other": 350,
- "ext_standin": 0.718,
  "official": {
   "n": 6149,
   "plain": 0.9933
  },
  "audit": {
-  "label wrong, model right": 29,
+  "mistake": 54,
+  "label wrong, model right": 34,
   "another flower": 24,
-  "mistake": 22,
-  "unclear": 17
+  "unclear": 18
  },
  "app": {
-  "grey": {
-   "n": 137,
-   "right": 0.9416058394160584,
-   "refused": 0.014598540145985401,
-   "unsure": 0.043795620437956206
-  },
-  "photo": {
-   "n": 411,
-   "right": 0.975669099756691,
-   "refused": 0.012165450121654502,
-   "unsure": 0.004866180048661801
-  },
-  "upside_down": {
-   "n": 137,
-   "right": 0.9635036496350365,
-   "refused": 0.021897810218978103,
-   "unsure": 0.021897810218978103
-  },
-  "yellow": {
-   "n": 137,
-   "right": 0.9343065693430657,
-   "refused": 0.014598540145985401,
-   "unsure": 0.06569343065693431
+  "bad_crop": {
+   "n": 267,
+   "right": 0.9400749063670412,
+   "refused": 0.0149812734082397,
+   "unsure": 0.018726591760299626
   },
   "blue": {
-   "n": 137,
-   "right": 0.9416058394160584,
-   "refused": 0.0,
-   "unsure": 0.11678832116788321
+   "n": 130,
+   "right": 0.9076923076923077,
+   "refused": 0.007692307692307693,
+   "unsure": 0.1076923076923077
   },
-  "bad_crop": {
-   "n": 137,
-   "right": 0.948905109489051,
-   "refused": 0.0,
-   "unsure": 0.051094890510948905
+  "grey": {
+   "n": 267,
+   "right": 0.9176029962546817,
+   "refused": 0.00749063670411985,
+   "unsure": 0.03745318352059925
   },
   "negative": {
-   "n": 137,
-   "right": 0.9708029197080292,
-   "refused": 0.014598540145985401,
-   "unsure": 0.014598540145985401
+   "n": 267,
+   "right": 0.9662921348314607,
+   "refused": 0.011235955056179775,
+   "unsure": 0.00749063670411985
+  },
+  "photo": {
+   "n": 1567,
+   "right": 0.9719208679004467,
+   "refused": 0.008296107211231652,
+   "unsure": 0.028079132099553285
+  },
+  "upside_down": {
+   "n": 267,
+   "right": 0.9438202247191011,
+   "refused": 0.011235955056179775,
+   "unsure": 0.056179775280898875
+  },
+  "yellow": {
+   "n": 267,
+   "right": 0.9138576779026217,
+   "refused": 0.00749063670411985,
+   "unsure": 0.07865168539325842
   }
  },
  "app_unknown": {
   "n": 217,
   "species": 40,
-  "library_name": 0.10138248847926268,
-  "outside": 0.5576036866359447,
-  "unsure": 0.34101382488479265,
-  "not_flower": 0.0
+  "library_name": 0.08294930875576037,
+  "outside": 0.5161290322580645,
+  "unsure": 0.3824884792626728,
+  "not_flower": 0.018433179723502304
  },
- "app_seconds": 0.8574564456939697,
+ "app_seconds": 0.91,
  "mixups": [
+  [
+   "sunflower",
+   "coreopsis",
+   2
+  ],
   [
    "lily",
    "tiger_lily",
    2
   ],
   [
-   "sunflower",
-   "coreopsis",
+   "tecoma",
+   "allamanda",
    2
   ],
   [
@@ -195,35 +198,30 @@
    1
   ],
   [
-   "daylily",
-   "tiger_lily",
-   1
-  ],
-  [
-   "carnation",
-   "sweet_william",
-   1
-  ],
-  [
    "bougainvillea",
    "hydrangea",
    1
   ],
   [
-   "marigold",
-   "rose",
+   "black_bat_flower",
+   "white_bat_flower",
    1
   ],
   [
-   "columbine",
-   "bellflower",
+   "snake_gourd",
+   "skeleton_flower",
+   1
+  ],
+  [
+   "kachnar",
+   "magnolia",
    1
   ]
  ],
  "labels": {
-  "fixed": 426,
-  "doubt": 969,
-  "noflower": 663
+  "fixed": 446,
+  "doubt": 1044,
+  "noflower": 1340
  },
  "sources": [
   {
@@ -315,15 +313,122 @@
    "url": "https://github.com/aquaruiz/Flowers-Dataset",
    "what": "wild flowers; most of them only for testing unknown flowers",
    "n": 108
+  },
+  {
+   "name": "iNaturalist",
+   "url": "https://www.inaturalist.org",
+   "what": "130 rare, wild and Indian flowers, photographed outdoors by 4,018 people",
+   "n": 5250
   }
  ],
  "limits": [
-  "It learned 137 flowers from photos. About one in 8 flowers from outside that list still gets a wrong name from the library.",
-  "A flower that is small in a wide photo is harder: 93% right instead of 100%. Move closer.",
-  "Some Indian flowers, such as gulmohar, palash, amaltas and jasmine, have no training photos yet. They are recognised through the general knowledge of the network, so their names need a second look.",
-  "Roses, lilies, begonias and a few others are named as a group. The app does not tell one garden rose from another.",
+  "It learned 267 flowers. About one in 8 flowers from outside that list still gets a wrong name from the library.",
+  "The 130 newer flowers were learned from about 28 photos each, the older ones from up to 180. So a new flower is a little less safe, above all when its colours were changed: 90% right when painted yellow, against 97% for the older ones.",
+  "A flower that is small in a wide photo is harder: 84% right instead of 98%. Move closer.",
+  "Close relatives look alike. The white and the black bat flower, or karvi and neelakurinji, are sometimes taken for each other.",
+  "Roses, lilies, begonias, pitcher plants and some others are named as a group. The app does not tell one garden rose from another.",
   "Poison warnings describe the plant. They do not say anything about the one in your photo.",
   "The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself."
  ],
- "data_story": "46,466 photos of 137 flowers were collected from 15 public collections. A second model and a check by eye looked for wrong labels: 426 were corrected, and 1,632 photos that were doubtful or showed no open flower were kept out of training. The model learned from 17,766 of them, at most 180 per flower so that common flowers do not dominate, and from 5,156 pictures without a flower. Copies of the same photo never appear in both training and test."
+ "data_story": "52,443 photos of 267 flowers were collected from 16 public collections. A second model and a check by eye looked for wrong labels: 446 were corrected, and 2,384 photos that were doubtful or showed no open flower were kept out of training. The model learned from 21,376 of them, at most 180 per flower so that common flowers do not dominate, and from 6,474 pictures without a flower. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.",
+ "n_rare": 60,
+ "split": {
+  "old": {
+   "flowers": 137,
+   "n": 5474,
+   "acc": 0.9815491413956887,
+   "top3": 0.9895871392035075
+  },
+  "new": {
+   "flowers": 130,
+   "n": 1156,
+   "acc": 0.9749134948096886,
+   "top3": 0.990484429065744
+  }
+ },
+ "app_split": {
+  "old": {
+   "bad_crop": {
+    "n": 137,
+    "right": 0.9416058394160584,
+    "refused": 0.014598540145985401,
+    "unsure": 0.021897810218978103
+   },
+   "grey": {
+    "n": 137,
+    "right": 0.9343065693430657,
+    "refused": 0.0,
+    "unsure": 0.0364963503649635
+   },
+   "negative": {
+    "n": 137,
+    "right": 0.9708029197080292,
+    "refused": 0.0072992700729927005,
+    "unsure": 0.0
+   },
+   "photo": {
+    "n": 411,
+    "right": 0.9805352798053528,
+    "refused": 0.0072992700729927005,
+    "unsure": 0.014598540145985401
+   },
+   "upside_down": {
+    "n": 137,
+    "right": 0.9635036496350365,
+    "refused": 0.014598540145985401,
+    "unsure": 0.014598540145985401
+   },
+   "yellow": {
+    "n": 137,
+    "right": 0.927007299270073,
+    "refused": 0.0072992700729927005,
+    "unsure": 0.051094890510948905
+   }
+  },
+  "new": {
+   "bad_crop": {
+    "n": 130,
+    "right": 0.9384615384615385,
+    "refused": 0.015384615384615385,
+    "unsure": 0.015384615384615385
+   },
+   "blue": {
+    "n": 130,
+    "right": 0.9076923076923077,
+    "refused": 0.007692307692307693,
+    "unsure": 0.1076923076923077
+   },
+   "grey": {
+    "n": 130,
+    "right": 0.9,
+    "refused": 0.015384615384615385,
+    "unsure": 0.038461538461538464
+   },
+   "negative": {
+    "n": 130,
+    "right": 0.9615384615384616,
+    "refused": 0.015384615384615385,
+    "unsure": 0.015384615384615385
+   },
+   "photo": {
+    "n": 1156,
+    "right": 0.9688581314878892,
+    "refused": 0.00865051903114187,
+    "unsure": 0.0328719723183391
+   },
+   "upside_down": {
+    "n": 130,
+    "right": 0.9230769230769231,
+    "refused": 0.007692307692307693,
+    "unsure": 0.1
+   },
+   "yellow": {
+    "n": 130,
+    "right": 0.9,
+    "refused": 0.007692307692307693,
+    "unsure": 0.1076923076923077
+   }
+  }
+ },
+ "photo_credits": "The four rare sample photos on the start page come from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat. All other iNaturalist photos are listed with their authors in train/photo_credits.csv."
 }

@@ -2,6 +2,7 @@ import os
 
 import pytest
 
+import fresh  # noqa: F401  (the pages load it first too)
 from flower_engine import APP_DIR, FlowerEngine, read_image
 
 

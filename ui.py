@@ -25,6 +25,11 @@ USE_NAMES = dict(garden="Garden", cut="Bouquets", medicine="Medicine", food="Foo
                  dye="Dye", craft="Craft", cosmetic="Skin and hair", oil="Oil", textile="Cloth")
 
 
+def changed(*files):
+    """times of the last change; as an argument of a cached function it makes the app read new files after an update"""
+    return tuple(os.path.getmtime(os.path.join(APP_DIR, f)) for f in files)
+
+
 def esc(s):
     return html.escape(str(s), quote=False)
 
@@ -143,7 +148,8 @@ def sci_html(f):
 def label(f, intro):
     rows = [("Family", f"{esc(f['family'])} ({esc(f['family_common'].lower())})"), ("Kind of plant", esc(f["kind"])), ("Native to", esc(f["native"])), ("Blooms", esc(f["season"]))]
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
-    return f"<p class='answer'>{intro}</p><h2>{esc(f['name'])}</h2><p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p><dl>{dl}</dl>"
+    rare = "<p class='rare'>Rare or unusual</p>" if f.get("rare") else ""
+    return f"<p class='answer'>{intro}</p><h2>{esc(f['name'])}</h2><p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{rare}<dl>{dl}</dl>"
 
 
 def warning(f):
@@ -264,6 +270,12 @@ def accent(f):
     return "#e9629a" if min(r, g, b) > 185 else c
 
 
+def ink_on(c):
+    """dark or white letters, whichever is easier to read on the colour c"""
+    r, g, b = (((v / 255 + 0.055) / 1.055) ** 2.4 if v > 10 else v / 255 / 12.92 for v in (int(c[i:i + 2], 16) for i in (1, 3, 5)))
+    return "#1b0d16" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 else "#ffffff"
+
+
 def calendar(f, now):
     """a flower with twelve petals, one per month; coloured petals = months in bloom"""
     c = accent(f)
@@ -274,7 +286,7 @@ def calendar(f, now):
     for i in range(12):
         a = np.radians(i * 30)
         on = i + 1 in f["months"]
-        s += f"<text x='{93 * np.sin(a):.1f}' y='{-93 * np.cos(a) + 5:.1f}' text-anchor='middle' font-family='Mukta' font-size='15' font-weight='{800 if on else 400}' fill='{'#1b0d16' if on else 'var(--soft)'}'>{MONTHS[i]}</text>"
+        s += f"<text x='{93 * np.sin(a):.1f}' y='{-93 * np.cos(a) + 5:.1f}' text-anchor='middle' font-family='Mukta' font-size='15' font-weight='{800 if on else 400}' fill='{ink_on(c) if on else 'var(--soft)'}'>{MONTHS[i]}</text>"
     s += "<circle r='25' fill='var(--marigold)'/>"
     inb = now in f["months"]
     state = f"It should be in bloom now, in {LONG[now - 1]}." if inb else f"It is not usually in bloom in {LONG[now - 1]}."
