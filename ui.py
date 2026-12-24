@@ -40,7 +40,7 @@ def frame(title="PetalPrint: name a flower from its photo"):
     if st.query_params.get("dark") == "1":              # links inside the page reload it, so they carry the theme along
         st.session_state.setdefault("dark", True)
     dark = st.session_state.get("dark", False)
-    st.markdown(f"<style>:root{{{DARK if dark else LIGHT}}}{css}</style>", unsafe_allow_html=True)
+    st.html(f"<style>:root{{{DARK if dark else LIGHT}}}{css}</style>")
     cols = ["#e9629a", "#f6b93b", "#ffffff", "#6f86ee", "#e9629a", "#f6b93b", "#ff9dbf"]
     spots = [(6, 17, 26, 0), (19, 12, 34, -9), (37, 20, 29, -19), (55, 14, 38, -4), (71, 18, 31, -24), (84, 13, 27, -13), (94, 19, 36, -30)]
     show("<div class='drift'>" + "".join(f"<i style='left:{x}%;--s:{s}px;--t:{t}s;--d:{d}s;--c:{c}'></i>" for (x, s, t, d), c in zip(spots, cols)) + "</div>")
@@ -96,7 +96,7 @@ def hero():
     lotus = ("<svg viewBox='0 0 400 300' role='img' aria-label='A lotus that keeps changing colour'>"
              "<ellipse class='ripple' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/><ellipse class='ripple two' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/>"
              "<path d='M52,262 a148,20 0 1 0 296,0 a148,20 0 1 0 -296,0Z' fill='#2f7a55'/><path d='M200,262 L70,252 M200,262 L330,252 M200,262 L118,276 M200,262 L282,276 M200,262 L200,281' stroke='#1f5c3f' stroke-width='2'/>" + p + "</svg>")
-    show(f"""<div class='hero'><div>
+    show(f"""<div class='hero' style='visibility:hidden'><div>
       <h1>PetalPrint</h1>
       <p class='lead'>Names a flower from its shape and pattern, not its colour.</p>
       <p class='sub'>Give it any photo. It finds the flower, tells you what it is, and shows its season, its uses and the story behind its name.</p>
