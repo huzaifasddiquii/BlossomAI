@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner_night.svg">
-  <img src="assets/banner_day.svg" width="100%" alt="PetalPrint: names a flower from its shape and pattern, not its colour">
+  <img src="assets/banner_day.svg" width="100%" alt="Petals: names a flower from its shape and pattern, not its colour">
 </picture>
 
 ### [Open the app: petalprint.streamlit.app](https://petalprint.streamlit.app)
@@ -122,7 +122,7 @@ Tested on photos that were never used for training. Copies and near copies of th
 
 **Damage test.** The same 1,822 photos, damaged on purpose. "Plain" is the same network trained without spoiled photos.
 
-| Damage | Plain | PetalPrint |
+| Damage | Plain | Petals |
 |---|--:|--:|
 | Normal photo | 98.0% | **98.5%** |
 | Petals painted yellow | 77.3% | **93.2%** |

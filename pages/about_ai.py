@@ -11,7 +11,7 @@ fresh.check()
 import ui                   # noqa: E402
 from glyphs import glyph    # noqa: E402
 
-ui.frame("How PetalPrint was built")
+ui.frame("How Petals was built")
 ui.top_bar(3)
 
 
@@ -26,8 +26,8 @@ pc = lambda x: f"{100 * x:.1f}%"
 times = lambda n: {1: "once", 2: "twice"}.get(n, f"{n} times")
 
 ui.show(f"""<h2 style='margin-top:1rem'>How it was built</h2>
-<p class='lede'>This project began as a notebook that sorted three kinds of iris from four measurements in centimetres. It could not read a photo. PetalPrint reads the photo itself.</p>
-<table class='tbl compare'><thead><tr><th></th><th>The first notebook</th><th>PetalPrint</th></tr></thead><tbody>
+<p class='lede'>This project began as a notebook that sorted three kinds of iris from four measurements in centimetres. It could not read a photo. Petals reads the photo itself.</p>
+<table class='tbl compare'><thead><tr><th></th><th>The first notebook</th><th>Petals</th></tr></thead><tbody>
 <tr><td>What you give it</td><td>Four lengths, measured with a ruler</td><td>Any photo</td></tr>
 <tr><td>What it knows</td><td>3 kinds of iris</td><td>{P['n_classes']} flowers with full facts, and {P['n_more']:,} other plants by name</td></tr>
 <tr><td>What it learned from</td><td>120 rows of numbers</td><td>{P['photos']['train']:,} photos</td></tr>
@@ -60,7 +60,7 @@ for d in P["damage"]:
     rows += (f"<div class='dm' tabindex='0' title='{ui.esc(tip)}'><div class='nm'>{ui.esc(d['name'])}</div><div class='tr'><i class='ln' style='left:{at(lo)};width:calc({at(hi)} - {at(lo)})'></i>"
              f"<i class='dot plain' style='left:{at(d['plain'])}'></i><i class='dot ours' style='left:{at(d['acc'])}'></i></div><div class='vl'>{pc(d['acc'])}</div></div>")
 ticks = "".join(f"<span style='left:{at(t / 100)}'>{t}%</span>" for t in range(LOW, 101, 10))
-ui.show(f"<div class='damage' style='--step:{1000 / (100 - LOW):.3f}%'><div class='key'><span><i class='dot plain'></i>Usual training</span><span><i class='dot ours'></i>PetalPrint, trained with spoiled photos</span></div>{rows}<div class='dm ax'><div></div><div class='tr'>{ticks}</div><div></div></div></div>")
+ui.show(f"<div class='damage' style='--step:{1000 / (100 - LOW):.3f}%'><div class='key'><span><i class='dot plain'></i>Usual training</span><span><i class='dot ours'></i>Petals, trained with spoiled photos</span></div>{rows}<div class='dm ax'><div></div><div class='tr'>{ticks}</div><div></div></div></div>")
 
 W = P["app"]
 paint = (W["yellow"]["right"] * W["yellow"]["n"] + W["blue"]["right"] * W["blue"]["n"]) / (W["yellow"]["n"] + W["blue"]["n"])

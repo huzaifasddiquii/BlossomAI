@@ -1,5 +1,5 @@
 """
-PetalPrint: names a flower from its shape and pattern, not its colour.
+Petals: names a flower from its shape and pattern, not its colour.
 Run locally with:  streamlit run app.py
 The model logic lives in flower_engine.py, the drawing in ui.py, the PDF in report.py.
 """
@@ -236,7 +236,7 @@ elif col and usual and sure and col[0][1] > 0.55 and not set(usual) & set(NEAR[c
     ui.show(f"<div class='verdict'>The petals in this photo are {col[0][0]}, but this flower is usually {' or '.join(usual[:3]) if len(usual) < 3 else ', '.join(usual[:2]) + ' or ' + usual[2]}. The name comes from the shape, not the colour.</div>")
 
 b1, b2, b3, _ = st.columns([1.35, 1, 1.2, .6])
-b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"petalprint_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
+b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"petals_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
 b2.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
 b3.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
 

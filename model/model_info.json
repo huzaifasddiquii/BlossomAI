@@ -890,7 +890,7 @@
   "named": 0.2,
   "named_gray": 0.02
  },
- "note": "TinyViT-21M (ImageNet-22k, frozen) with heads trained for PetalPrint",
+ "note": "TinyViT-21M (ImageNet-22k, frozen) with heads trained for Petals",
  "results": {
   "test": 0.9803921568627451,
   "n_test": 6630,

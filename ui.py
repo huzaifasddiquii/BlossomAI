@@ -43,7 +43,7 @@ def show(h):
 
 
 # ------------------------------------------------------------------ page frame
-def frame(title="PetalPrint: name a flower from its photo"):
+def frame(title="Petals: name a flower from its photo"):
     st.set_page_config(page_title=title, page_icon="🌸", layout="wide", initial_sidebar_state="collapsed")
     css = open(os.path.join(APP_DIR, "assets", "style.css"), encoding="utf-8").read()
     ss = st.session_state
@@ -117,7 +117,7 @@ def hero():
              "<path d='M52,262 a148,20 0 1 0 296,0 a148,20 0 1 0 -296,0Z' fill='#2f7a55'/><path d='M200,262 L70,252 M200,262 L330,252 M200,262 L118,276 M200,262 L282,276 M200,262 L200,281' stroke='#1f5c3f' stroke-width='2'/><g class='sway'>" + p + "</g>"
              + "".join(f"<path class='drop' style='--n:{i};fill:{c}' d='M200,0 C207,11 211,17 211,23 a11,11 0 0 1 -22,0 C189,17 193,11 200,0Z'/><ellipse class='splash' style='--n:{i}' cx='200' cy='112' rx='46' ry='30' fill='none' stroke='{c}' stroke-width='3'/>" for i, c in enumerate(("#f6c22f", "#6a83ec", "#f4f1ea", "#ef86b2"))) + "</svg>")
     show(f"""<div class='hero' style='visibility:hidden'><div>
-      <h1>PetalPrint</h1>
+      <h1>Petals</h1>
       <p class='lead'>Names a flower from its shape and pattern, not its colour.</p>
       <p class='sub'>Give it any photo. It finds the flower, tells you what it is, and shows its season, its uses and the story behind its name.</p>
     </div><div class='hero-demo'>{lotus}<div class='hero-tag'><b>Lotus</b><em>Kamal, <i>Nelumbo nucifera</i></em>
@@ -126,7 +126,7 @@ def hero():
 
 def small_hero():
     """the banner once there is a photo: the answer should be visible without scrolling"""
-    show("<div class='hero small'><b>PetalPrint</b><p>Names a flower from its shape and pattern, not its colour.</p></div>")
+    show("<div class='hero small'><b>Petals</b><p>Names a flower from its shape and pattern, not its colour.</p></div>")
 
 
 def received(name, thumb, w, h):
@@ -244,7 +244,7 @@ def wiki_summary(title):
               ("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&titles=" + t, _wiki_page)]
     for url, read in routes:
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "PetalPrint/1.0 (student project; flower identification)"}), timeout=4) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Petals/1.0 (student project; flower identification)"}), timeout=4) as r:
                 text, page = read(json.load(r))
             if len(text) > 60 and page.startswith("https://en.wikipedia.org/"):
                 return text, page

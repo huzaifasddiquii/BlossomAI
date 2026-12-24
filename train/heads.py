@@ -1,5 +1,5 @@
 """
-The part of PetalPrint that was trained for this project: small heads on top of the pretrained network.
+The part of Petals that was trained for this project: small heads on top of the pretrained network.
 
   features   photo view (224 x 224) -> 576 numbers, made by model/backbone.onnx
   embed      the pretrained normalisation, then every vector gets the same length

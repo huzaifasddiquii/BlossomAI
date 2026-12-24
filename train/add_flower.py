@@ -1,5 +1,5 @@
 """
-Teach PetalPrint one more flower, or show it more photos of a flower it already knows.
+Teach Petals one more flower, or show it more photos of a flower it already knows.
 
     pip install torch
     python train/add_flower.py chicory photos/chicory
