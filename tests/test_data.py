@@ -16,8 +16,7 @@ INFO = json.load(open(os.path.join(APP_DIR, "model", "model_info.json"), encodin
 def test_model_and_library_match():
     ids = [f["id"] for f in FLOWERS]
     assert len(ids) == len(set(ids))
-    assert set(INFO["classes"]) | set(INFO["extended"]) == set(ids)
-    assert not set(INFO["classes"]) & set(INFO["extended"])
+    assert set(INFO["classes"]) == set(ids)
 
 
 @pytest.mark.parametrize("f", FLOWERS, ids=lambda f: f["id"])

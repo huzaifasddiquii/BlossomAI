@@ -50,7 +50,7 @@ def build_sheet(f, r, source="photo"):
     pdf.set_xy(L, 17)
     pdf.set_text_color(*SOFT)
     pdf.set_font("mukta", "", 11)
-    how = {"extended": "Recognised from the extended list"}.get(r.get("source"), "Identified" if r["verdict"] == "flower" else "Not certain, possibly")
+    how = "Identified" if r["verdict"] == "flower" else "Not certain, possibly"
     pdf.cell(R - L, 5, f"{how}, {min(99, round(100 * r['prob']))}% match", new_x="LEFT", new_y="NEXT")
     pdf.set_text_color(*INK)
     size = 30

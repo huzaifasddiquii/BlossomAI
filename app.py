@@ -11,10 +11,14 @@ import cv2
 import numpy as np
 import streamlit as st
 
-import ui
-from flower_engine import APP_DIR, FlowerEngine, read_image, repaint, shift_hue, to_gray
-from glyphs import glyph
-from report import build_sheet
+import fresh
+
+fresh.check()
+
+import ui                                                                                   # noqa: E402
+from flower_engine import APP_DIR, FlowerEngine, read_image, repaint, shift_hue, to_gray  # noqa: E402
+from glyphs import glyph                                                                    # noqa: E402
+from report import build_sheet                                                              # noqa: E402
 
 ui.frame()
 ss = st.session_state
@@ -24,7 +28,8 @@ ss.setdefault("pressed", [])                       # what was identified in this
 
 SAMPLES = [("lotus.jpg", "A lotus"), ("lotus_yellow.jpg", "The same lotus, painted yellow"), ("hibiscus_upside_down.jpg", "Hibiscus, upside down"),
            ("sunflower_cut.jpg", "Half a sunflower"), ("krishna_kamal_bw.jpg", "Krishna Kamal, no colour"), ("several_flowers.jpg", "Several flowers together"),
-           ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower")]
+           ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower"),
+           ("white_bat_flower.jpg", "White bat flower"), ("flying_duck_orchid.jpg", "Flying duck orchid"), ("brahma_kamal.jpg", "Brahma Kamal"), ("happy_alien.jpg", "Happy aliens")]
 
 
 @st.cache_resource(show_spinner=False, max_entries=1)
@@ -33,7 +38,7 @@ def load_engine(version):
 
 
 # An update from GitHub changes these files while the app keeps running. Then the model must be loaded again.
-VERSION = tuple(os.path.getmtime(os.path.join(APP_DIR, f)) for f in ("flower_engine.py", "model/model_info.json", "model/heads.npz"))
+VERSION = ui.changed("flower_engine.py", "model/model_info.json", "model/heads.npz", "model/finder.onnx", "data/flowers.json", "data/more_plants.json")
 
 
 @st.cache_data(show_spinner=False)
@@ -58,7 +63,7 @@ has_photo = bool(ss.sample or ss.get(f"up{ss.up_key}") or ss.get(f"cam{ss.up_key
 engine = load_engine(VERSION)
 flowers, info = engine.flowers, engine.info
 acc = info.get("results", {})
-bits = [f"<b>{len(engine.classes)} flowers</b> learned from photos, <b>{len(engine.extended)} more</b> recognised"]
+bits = [f"<b>{len(engine.classes)} flowers</b> learned from photos, <b>{len(engine.more):,}</b> more plants by name"]
 if acc:
     bits += [f"<b>{100 * acc['test']:.1f}%</b> right on {acc['n_test']:,} photos it had never seen", f"<b>{100 * acc['recoloured']:.1f}%</b> right after the colours were changed"]
 if not has_photo:
@@ -76,7 +81,9 @@ with right:
     ui.show("<p style='margin:0 0 6px;font-weight:600'>Or test it with one of these</p>")
     ui.show("<style>" + "".join(f".stApp .st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
     with st.container(key="samples"):
-        for r in range(2):
+        for r in range(3):
+            if r == 2:
+                ui.show("<p style='margin:4px 0 2px;font-weight:600'>Or with a rare one</p>")
             for c, i in zip(st.columns(4, gap="small"), range(4 * r, 4 * r + 4)):
                 f, name = SAMPLES[i]
                 c.button(name, key=f"s{i}", on_click=pick_sample, args=(f,), type="primary" if ss.sample == f else "secondary", width="stretch")
@@ -189,18 +196,16 @@ if R["source"] == "outside":
 
 # ---------------------------------------------------------------- the herbarium sheet
 f = flowers[R["flower"]]
-sure, ext = R["verdict"] == "flower", R["source"] == "extended"
+sure = R["verdict"] == "flower"
 note = ""
-if ext:
-    note = "<div class='ext-note'>This flower is on the extended list. The app knows it from general knowledge, not from training photos, so please check the name.</div>"
-elif not sure:
+if not sure:
     p = R["other"]
     note = "<div class='warn-tag' style='--w:#d98a00'><b>Not certain.</b> This may be a flower that the app never learned." + (f" It could also be {ui.esc(p['name'])}" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + "." if p and p["prob"] > 0.1 else "") + " A closer, sharper photo helps.</div>"
 ui.sheet(f, R["cut"], "Identified as" if sure else "It could be", ui.pct(R["prob"]).replace(">", ""),
-         "SHAPE MATCH" if sure and not ext else "EXTENDED LIST" if ext else "NOT CERTAIN", "#1f6b4a" if sure and not ext else "#3445b4" if ext else "#c77700", note, R["colours"] if sure else None)
+         "SHAPE MATCH" if sure else "NOT CERTAIN", "#1f6b4a" if sure else "#c77700", note, R["colours"] if sure else None)
 ui.scroll_to_answer(want)
 
-if not sure and not ext:
+if not sure:
     ui.show("<h2>Compare the closest matches</h2>")
     ui.closest(R["top"][:3], flowers)
 
@@ -238,47 +243,41 @@ with t2:
         x0, y0, x1, y1 = [int(q) for q in R["box"]]
         cv2.rectangle(v, (x0, y0), (x1, y1), (240, 80, 140), t + 1, cv2.LINE_AA)
     a.image(v, caption="Yellow line: the flower outline it found. Pink box: the flower it named.", width="stretch")
-    if ext:
-        b.info("There is no heatmap for flowers on the extended list, because the app has no training photos of them.")
-    else:
-        b.image(engine.overlay(R["image"], engine.heatmap(R), 0.55), caption=f"The darker the pink, the more that part said \"{f['name']}\".", width="stretch")
+    b.image(engine.overlay(R["image"], engine.heatmap(R), 0.55), caption=f"The darker the pink, the more that part said \"{f['name']}\".", width="stretch")
     ui.show("<h2>The closest matches</h2>")
-    ui.bars([(R["flower"], R["prob"])] + [x for x in R["top"] if x[0] != R["flower"]][:4] if ext else R["top"], flowers)
+    ui.bars(R["top"], flowers)
     second = next((x for x in R["top"] if x[0] != R["flower"]), None)
     if second:
         g = flowers[second[0]]
         ui.show(f"<h2>How to tell it from {ui.esc(g['name'])}</h2><div class='story'><div><h3>{ui.esc(f['name'])}</h3><p>{ui.esc(f['pattern'])}</p></div><div><h3>{ui.esc(g['name'])}</h3><p>{ui.esc(g['pattern'])}</p></div></div>")
 
 with t3:
-    if ext:
-        st.info("The colour test needs a flower that the app learned from photos. This one is on the extended list.")
-    else:
-        if R["tests"] is None:
-            R["tests"] = engine.shape_test(R)
-        same = sum(q["flower"] == R["flower"] for q in R["tests"])
-        ui.show(f"<h2>Same flower, colours destroyed</h2><p class='lede'>The app changed your photo in six ways and asked itself again each time.</p>"
-                "<div class='tests'>" + "".join(f"<figure class='{'same' if q['flower'] == R['flower'] else 'diff'}'><img src='{ui.b64(q['image'], 'JPEG')}' alt='{q['name']}'><figcaption>{q['name']}<b>{ui.esc(flowers[q['flower']]['name'])}</b>{ui.pct(q['prob'])}</figcaption></figure>" for q in R["tests"]) + "</div>"
-                f"<div class='verdict{'' if same >= 5 else ' mixed'}'>{'All six' if same == 6 else f'{same} of 6'} versions gave the same answer. " + ("Shape and pattern decided, not colour." if same >= 5 else "For this photo, colour also played a part.") + "</div>")
+    if R["tests"] is None:
+        R["tests"] = engine.shape_test(R)
+    same = sum(q["flower"] == R["flower"] for q in R["tests"])
+    ui.show(f"<h2>Same flower, colours destroyed</h2><p class='lede'>The app changed your photo in six ways and asked itself again each time.</p>"
+            "<div class='tests'>" + "".join(f"<figure class='{'same' if q['flower'] == R['flower'] else 'diff'}'><img src='{ui.b64(q['image'], 'JPEG')}' alt='{q['name']}'><figcaption>{q['name']}<b>{ui.esc(flowers[q['flower']]['name'])}</b>{ui.pct(q['prob'])}</figcaption></figure>" for q in R["tests"]) + "</div>"
+            f"<div class='verdict{'' if same >= 5 else ' mixed'}'>{'All six' if same == 6 else f'{same} of 6'} versions gave the same answer. " + ("Shape and pattern decided, not colour." if same >= 5 else "For this photo, colour also played a part.") + "</div>")
 
-        @st.fragment
-        def lab():
-            ui.show("<h2>Change the colours yourself</h2>")
-            a, b, c = st.columns([1, 1, 1], gap="large")
-            with a:
-                hue = st.slider("Paint the petals (colour wheel)", 0, 345, 0, 15, help="0 leaves the petals as they are", key="lab_hue")
-                turn = st.slider("Turn all colours", 0, 345, 0, 15, key="lab_turn")
-                bw, neg, flip = st.toggle("Black and white", key="lab_bw"), st.toggle("Negative", key="lab_neg"), st.toggle("Upside down", key="lab_flip")
-            im = R["crop"]
-            im = repaint(im, hue) if hue else im
-            im = shift_hue(im, turn) if turn else im
-            im = to_gray(im) if bw else im
-            im = 255 - im if neg else im
-            im = im[::-1, ::-1].copy() if flip else im
-            (fid, p), = engine.predict_crops([im])[0]
-            b.image(cv2.resize(im, (448, 448), interpolation=cv2.INTER_CUBIC), width="stretch")
-            with c:
-                ui.show(f"<div class='lab-answer'>{glyph(fid, 110)}<b>{ui.esc(flowers[fid]['name'])}</b><p>{ui.pct(p)} sure</p></div><div class='verdict{'' if fid == R['flower'] else ' mixed'}'>{'Still the same flower.' if fid == R['flower'] else 'This change fooled it.'}</div>")
-        lab()
+    @st.fragment
+    def lab():
+        ui.show("<h2>Change the colours yourself</h2>")
+        a, b, c = st.columns([1, 1, 1], gap="large")
+        with a:
+            hue = st.slider("Paint the petals (colour wheel)", 0, 345, 0, 15, help="0 leaves the petals as they are", key="lab_hue")
+            turn = st.slider("Turn all colours", 0, 345, 0, 15, key="lab_turn")
+            bw, neg, flip = st.toggle("Black and white", key="lab_bw"), st.toggle("Negative", key="lab_neg"), st.toggle("Upside down", key="lab_flip")
+        im = R["crop"]
+        im = repaint(im, hue) if hue else im
+        im = shift_hue(im, turn) if turn else im
+        im = to_gray(im) if bw else im
+        im = 255 - im if neg else im
+        im = im[::-1, ::-1].copy() if flip else im
+        (fid, p), = engine.predict_crops([im])[0]
+        b.image(cv2.resize(im, (448, 448), interpolation=cv2.INTER_CUBIC), width="stretch")
+        with c:
+            ui.show(f"<div class='lab-answer'>{glyph(fid, 110)}<b>{ui.esc(flowers[fid]['name'])}</b><p>{ui.pct(p)} sure</p></div><div class='verdict{'' if fid == R['flower'] else ' mixed'}'>{'Still the same flower.' if fid == R['flower'] else 'This change fooled it.'}</div>")
+    lab()
 
 if len(ss.pressed) > 1:
     ui.show("<h2>Pressed today</h2><div class='today'>" + "".join(f"<div><img src='{pic}' alt=''>{ui.esc(name)}</div>" for _, pic, name in reversed(ss.pressed)) + "</div>")

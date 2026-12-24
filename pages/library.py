@@ -5,19 +5,23 @@ import os
 
 import streamlit as st
 
-import ui
-from glyphs import glyph
+import fresh
+
+fresh.check()
+
+import ui                   # noqa: E402
+from glyphs import glyph    # noqa: E402
 
 ui.frame("Flower library, PetalPrint")
 ui.top_bar()
 
 
 @st.cache_data
-def load():
+def load(version):
     return json.load(open(os.path.join(ui.APP_DIR, "data", "flowers.json"), encoding="utf-8"))
 
 
-F = load()
+F = load(ui.changed("data/flowers.json"))
 now = datetime.date.today().month
 chosen = next((f for f in F if f["id"] == st.query_params.get("flower")), None)
 
@@ -39,14 +43,17 @@ if chosen:
     st.stop()
 
 ui.show(f"<h2 style='margin-top:1rem'>Flower library</h2><p class='lede'>All {len(F)} flowers the app knows. Open one to read its season, uses and story.</p>")
-a, b, c, d = st.columns([1.5, 1, 1, 1])
+a, e, b, c, d = st.columns([1.5, 1, 1, 1, 1])
 q = a.text_input("Search", placeholder="Name, Hindi name, family or use").strip().lower()
+which = e.selectbox("Show", ["All flowers", "Rare or unusual"])
 month = b.selectbox("In bloom", ["Any month", f"Now ({ui.LONG[now - 1]})"] + ui.LONG)
 use = c.selectbox("Used for", ["Anything"] + [ui.USE_NAMES[k] for k in ui.USE_NAMES])
 safe = d.selectbox("Safety", ["All", "No known poison", "Poisonous"])
 
 
 def keep(f):
+    if which != "All flowers" and not f.get("rare"):
+        return False
     if q and q not in " ".join([f["name"], f["hindi"], f["also"], f["sci"], f["family"], f["family_common"], " ".join(t for _, t in f["uses"])]).lower():
         return False
     if month != "Any month":

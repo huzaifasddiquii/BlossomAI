@@ -7,7 +7,7 @@ One pretrained network (TinyViT-21M, ImageNet-22k) does all the looking. Small h
   species head   which of the trained flowers is it?
   flower gate    is there a flower at all?
   finder         where is each flower, and what is its outline?
-  names          the pretrained 22k head, used to name things that are not flowers and the 'extended' flowers
+  names          the pretrained 22k head, used to name things that are not flowers and plants outside the library
 """
 import glob
 import io
@@ -259,8 +259,7 @@ class FlowerEngine:
         self.h = {k: (h[k] if h[k].dtype.kind == "i" else h[k].astype(np.float32)) for k in h.files}
         self.info = json.load(open(os.path.join(d, "model_info.json"), encoding="utf-8"))
         self.flowers = {f["id"]: f for f in json.load(open(os.path.join(APP_DIR, "data", "flowers.json"), encoding="utf-8"))}
-        self.classes = self.info["classes"]                # flowers with training photos
-        self.extended = self.info["extended"]              # flowers known only from the pretrained network
+        self.classes = self.info["classes"]                # the flowers of the library, all learned from photos
         self.labels = self.info["labels"]                  # everyday words for things that are not flowers
         self.more = json.load(open(os.path.join(APP_DIR, "data", "more_plants.json"), encoding="utf-8"))   # plants outside the library: names and Kew facts
         self.t = self.info["thresholds"]
@@ -304,7 +303,12 @@ class FlowerEngine:
         return w
 
     def flower_logit(self, f):
-        return self.embed(f) @ self.h["gate_w"] + self.h["gate_b"]
+        """above 0 = there is a flower: a straight layer plus a small hidden layer"""
+        z, h = self.embed(f), self.h
+        s = z @ h["gate_w"] + h["gate_b"]
+        if "gate_in" in h:
+            s = s + np.maximum(z @ h["gate_in"].T + h["gate_in_b"], 0) @ h["gate_out"]
+        return s
 
     def general_probs(self, f):
         """probabilities of the pretrained 22k head for the rows we kept (everyday things, all plants, people)"""
@@ -312,11 +316,11 @@ class FlowerEngine:
         return softmax(z @ self.h["names_w"].T + self.h["names_b"])
 
     # -------------------------------------------------- where are the flowers?
-    def find(self, im):
-        """-> outline (0..1, size of the photo), boxes [(score, x0, y0, x1, y1)], features used for the heatmap"""
+    def find(self, im, whole=True):
+        """-> outline (0..1, size of the photo), boxes [(score, x0, y0, x1, y1)], features of the whole photo, features used for the heatmap"""
         v, (px, py, k) = letterbox(im, 2 * SIZE)
         tiles = [v[:SIZE, :SIZE], v[:SIZE, SIZE:], v[SIZE:, :SIZE], v[SIZE:, SIZE:]]
-        views = [centre_view(im), letterbox(im, SIZE)[0]]
+        views = [centre_view(im), letterbox(im, SIZE)[0]] if whole else []
         pooled, m7, m14 = self.run(tiles + views, maps=True)
         join = lambda a: np.concatenate([np.concatenate([a[0], a[1]], 2), np.concatenate([a[2], a[3]], 2)], 1)
         big7, big14 = join(m7[:4]), join(m14[:4])
@@ -429,30 +433,50 @@ class FlowerEngine:
             j = int(p.argmax())
             q.update(gate=float(g_), flower=self.classes[j], prob=float(p[j]))
         res["things"], res["seen"] = self._things(self.general_probs(whole).mean(0))
-        res["extended"] = self._extended(general, general_gray, probs)
         res["other"] = other = self._outside(general, general_gray)
         order = np.argsort(-probs)
         res["top"] = [(self.classes[j], float(probs[j])) for j in order[:5]]
         res["familiar"] = familiar = self._familiar(colour, logits_gray, general, general_gray, float(probs.max()))
         # a name that is nearly certain may pass a doubtful gate, as long as the picture shows a plant
-        clear = probs.max() >= 0.95 and familiar >= 0.9 and p_flower >= 0.15 and dict(res["things"]).get("a plant", 0) >= 0.6
+        clear = probs.max() >= 0.95 and familiar >= 0.9 and p_flower >= 0.15 and dict(res["things"]).get("a plant", 0) >= 0.5
         # no outline found, and the picture is clearly about something else: people at a wedding, a bird in a tree
         thing, share = res["things"][0]
         about_else = not boxes and thing != "a plant" and share >= 0.5 and p_flower < 0.8
-        if ((p_flower < self.t["flower"] and not clear) or about_else) and not force:
+        known = familiar >= 0 and res["top"][0][1] >= self.t["sure"]
+        outside = bool(familiar < 0 and other and other["firm"] and other["prob"] >= 0.5 * probs.max())
+        # no name fits and the picture does not look like a plant: a sea anemone, a mushroom
+        odd = not known and not outside and thing != "a plant" and (p_flower < 0.9 or probs.max() < 0.3)
+        if ((p_flower < self.t["flower"] and not clear) or about_else or odd) and not force:
             res["verdict"] = "not_flower"
             return res
-        if res["extended"]:
-            fid, p = res["extended"]
-            res.update(verdict="flower", flower=fid, prob=p, source="extended")
-        elif familiar < 0 and other and other["firm"] and other["prob"] >= 0.5 * probs.max():
+        if outside:
             res.update(verdict="flower", flower=None, prob=other["prob"], source="outside")
         else:
-            known = familiar >= 0 and res["top"][0][1] >= self.t["sure"]
             res.update(flower=res["top"][0][0], prob=res["top"][0][1], source="trained", verdict="flower" if known else "unsure")
         res["others"] = self._others(res)
+        self._closer(im, res)
         res["colours"] = petal_colours(im, self.main_mask(res))
         return res
+
+    def _closer(self, im, r):
+        """A flower that is small in the photo gets a second look: the finder works on a close-up and draws a finer outline.
+        The name stays as it is."""
+        h, w = im.shape[:2]
+        x0, y0, x1, y1 = r["box"]
+        side = max(x1 - x0, y1 - y0)
+        if not r["found"] or side > 0.5 * max(h, w):
+            return
+        s = max(2.2 * side, 0.3 * max(h, w))
+        ax, ay = int(np.clip((x0 + x1 - s) / 2, 0, max(0, w - s))), int(np.clip((y0 + y1 - s) / 2, 0, max(0, h - s)))
+        bx, by = int(min(w, ax + s)), int(min(h, ay + s))
+        outline, boxes = self.find(im[ay:by, ax:bx], whole=False)[:2]
+        mine = (x0 - ax, y0 - ay, x1 - ax, y1 - ay)
+        best = max(boxes, key=lambda b: inside(mine, b[1:]), default=None)
+        if best is None or inside(mine, best[1:]) < 0.5:
+            return
+        r["outline"] = r["outline"].copy()
+        r["outline"][ay:by, ax:bx] = outline
+        r["box"] = r["boxes"][r["main"]]["box"] = (best[1] + ax, best[2] + ay, best[3] + ax, best[4] + ay)
 
     def _others(self, r):
         """other kinds of flower seen in the same photo"""
@@ -477,27 +501,19 @@ class FlowerEngine:
         cannot place, and so do its plants. People count when they are clear, or when plants are out of the question."""
         return q.get("a person", 0) >= 0.5 or (q.get("a person", 0) >= 0.35 and q.get("a plant", 0) < 0.2)
 
-    def _extended(self, p, p_gray, probs):
-        """a flower we have no training photos for, but the pretrained network knows it"""
-        who, n = self.h["names_ext"], len(self.extended)
-        on = who >= 0
-        score, gray = np.bincount(who[on], p[on], n), np.bincount(who[on], p_gray[on], n)
-        j = int(score.argmax())
-        tied = float(p[self.h["names_tied"] == 1].sum())
-        seen = score[j] >= self.t["ext_clear"] or gray[j] >= self.t["ext_gray"]           # paint can fake a cornflower, but not on a grey copy
-        if seen and score[j] >= self.t["ext_min"] and score[j] >= self.t["ext_ratio"] * tied and probs.max() < self.t["ext_max_trained"]:
-            return self.extended[j], float(min(0.95, score[j] / (score[j] + tied + 0.1)))
-        return None
-
     def _familiar(self, logits, logits_gray, p, p_gray, prob):
         """Is it really one of the trained flowers? Below 0 = probably not.
         Two judges must agree: a real lily should also look like some kind of lily to the pretrained network.
         That is checked on a grey copy, because a painted flower would confuse it."""
-        c, free = int(logits.argmax()), self.h["names_free"] == 1
+        c, h = int(logits.argmax()), self.h
+        free = h["names_free"] == 1
         if prob >= self.t["calm"] and p[free].max() < self.t["calm_free"]:
             return 1.0
-        own = float(p_gray[self.h["names_own"] == c].sum())
-        x = [float(logits[c]), float(logits_gray.max()), np.log(own + 1e-4), -np.log(float(p_gray[free].max()) + 1e-4), float(logits_gray.argmax() == c)]
+        mine = h["names_own"] == c                         # rows of the pretrained network that stand for this flower; some flowers have none
+        own = np.log(float(p_gray[mine].sum()) + 1e-4) if mine.any() else 0.0
+        top = float(logits.max())
+        x = [top, float(logits_gray.max()), own, float(mine.any()), -np.log(float(p_gray[free].max()) + 1e-4), float(logits_gray.argmax() == c),
+             top + float(np.log(np.exp(logits - top).sum())), -np.log(float(p[free].max()) + 1e-4), float(h["free_usual"][c])]
         return float(np.dot(x, self.t["familiar"]) + self.t["familiar_b"])
 
     def _outside(self, p, p_gray):

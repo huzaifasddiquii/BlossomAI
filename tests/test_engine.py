@@ -9,7 +9,8 @@ from flower_engine import ANIMALS, APES, LOADED, read_image, repaint, shift_hue,
 
 
 @pytest.mark.parametrize("name, flower", [("lotus.jpg", "lotus"), ("lotus_yellow.jpg", "lotus"), ("hibiscus_upside_down.jpg", "hibiscus"),
-                                          ("sunflower_cut.jpg", "sunflower"), ("krishna_kamal_bw.jpg", "passion_flower"), ("gloriosa.jpg", "gloriosa")])
+                                          ("sunflower_cut.jpg", "sunflower"), ("krishna_kamal_bw.jpg", "passion_flower"), ("gloriosa.jpg", "gloriosa"),
+                                          ("white_bat_flower.jpg", "white_bat_flower"), ("flying_duck_orchid.jpg", "flying_duck_orchid"), ("brahma_kamal.jpg", "brahma_kamal"), ("happy_alien.jpg", "happy_alien")])
 def test_samples(engine, photo, name, flower):
     r = engine.analyse(photo(name))
     assert r["verdict"] == "flower" and r["flower"] == flower
@@ -19,6 +20,28 @@ def test_colour_does_not_change_the_name(engine, photo):
     im = photo("lotus.jpg")
     for changed in (repaint(im, 52), repaint(im, 225), shift_hue(im, 140), to_gray(im), 255 - im, im[::-1, ::-1].copy()):
         assert engine.analyse(changed)["flower"] == "lotus"
+
+
+@pytest.mark.parametrize("name", ["white_bat_flower", "flying_duck_orchid", "happy_alien"])
+def test_a_rare_flower_keeps_its_name_without_colour(engine, photo, name):
+    im = photo(name + ".jpg")
+    for changed in (to_gray(im), 255 - im, im[::-1, ::-1].copy()):
+        assert engine.analyse(changed)["top"][0][0] == name
+
+
+def test_a_cut_out_on_white_paper_is_still_recognised(engine, photo):
+    r = engine.analyse(photo("flying_duck_orchid.jpg"))
+    cut = engine.cut_out(r)
+    a = cut[..., 3:].astype(np.float32) / 255
+    paper = (cut[..., :3] * a + 255 * (1 - a)).astype(np.uint8)
+    assert engine.analyse(np.pad(paper, ((40, 40), (40, 40), (0, 0)), constant_values=255))["top"][0][0] == "flying_duck_orchid"
+
+
+def test_model_files_fit_together(engine):
+    h, n = engine.h, len(engine.classes)
+    assert h["species_w"].shape[0] == h["species_out"].shape[0] == len(h["free_usual"]) == n
+    assert h["names_own"].max() < n and not ((h["names_own"] >= 0) & (h["names_free"] == 1)).any()
+    assert len(engine.t["familiar"]) == 9 and set(engine.classes) == set(engine.flowers)
 
 
 def test_cat_is_not_a_flower(engine, photo):

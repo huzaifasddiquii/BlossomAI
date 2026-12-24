@@ -112,12 +112,9 @@ def main():
         shutil.copy(os.path.join(MODEL, name), os.path.join(MODEL, name + ".bak"))
     z = {k: v for k, v in np.load(os.path.join(MODEL, "heads.npz")).items()}
     z.update({k: v.astype(np.float16 if v.ndim == 2 else np.float32) for k, v in net.arrays().items()})
-    if a.flower in info["extended"]:                                  # it graduates from the extended list
-        j = info["extended"].index(a.flower)
-        e = z["names_ext"]
-        z["names_own"][e == j] = c
-        z["names_ext"] = np.where(e == j, -1, np.where(e > j, e - 1, e)).astype(e.dtype)
-        info["extended"].remove(a.flower)
+    if len(z["free_usual"]) < len(classes):                           # how much the pretrained network usually thinks of other plants when it sees this flower
+        other = engine.general_probs(engine.run(views[:len(train)]))[:, h["names_free"] == 1].max(1)
+        z["free_usual"] = np.append(z["free_usual"], np.float32(-np.log(other + 1e-4).mean()))
     np.savez_compressed(os.path.join(MODEL, "heads.npz"), **z)
     info["classes"] = classes
     json.dump(info, open(os.path.join(MODEL, "model_info.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
@@ -130,7 +127,7 @@ def main():
     if a.flower not in [f["id"] for f in facts]:
         name = a.flower.replace("_", " ").title()
         facts.append(dict(id=a.flower, name=name, hindi=name, also=name, sci="", authors="", genus_level=False, family="", family_common="", kind="", native="", months=[1], season="Fill in", about=["Fill in"] * 3,
-                          uses=[["garden", "Fill in"]], origin="Fill in", history="", described="", discovered="Fill in", pattern="Fill in", tox=0, note="", symbol="", usual_colours=[]))
+                          uses=[["garden", "Fill in"]], origin="Fill in", history="", described="", discovered="Fill in", pattern="Fill in", tox=0, note="", symbol="", usual_colours=[], year=0, rare=False))
         json.dump(facts, open(FACTS, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         print(f"Now open data/flowers.json, go to the end and fill in the facts of {name}.")
 
