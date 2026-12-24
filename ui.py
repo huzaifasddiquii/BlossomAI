@@ -20,9 +20,9 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 ART = "--art:url(app/static/art/{0}.webp);--art-tall:url(app/static/art/{0}_tall.webp);--bough:url(app/static/art/bough_{0}.webp);--spray:url(app/static/art/spray_{0}.webp);--petals:url(app/static/art/petals_{0}.webp);"
 LIGHT = ART.format("day") + ("--page:#fffaf9;--sheet:rgba(255,255,255,.84);--ink:#451a2e;--soft:#7c5263;--line:#efd0d7;--leaf:#b23a68;--on-leaf:#ffffff;--leaf-soft:#fbe3e8;--rani:#cf1f63;--marigold:#ef9f1a;"
-                             "--link:#8a2a6b;--track:#f6dce1;--good:#2b7a53;--bad:#b3261e;--title:#7a1642;--lead:#bd2f63;--shade:rgba(120,32,72,.42)")
+                             "--link:#8a2a6b;--track:#f6dce1;--good:#2b7a53;--bad:#b3261e;--title:#7a1642;--lead:#bd2f63;--shade:rgba(120,32,72,.42);--land:#ecc9d1")
 DARK = ART.format("night") + ("--page:#0e2a24;--sheet:rgba(24,62,51,.86);--ink:#fdf1f4;--soft:#c6d8ce;--line:#34604f;--leaf:#7fd3a9;--on-leaf:#0c2a22;--leaf-soft:#1f5243;--rani:#dd3a78;--marigold:#ffc65c;"
-                              "--link:#ffb3cc;--track:#27503f;--good:#8fe3b4;--bad:#ff9a8f;--title:#ffe6ee;--lead:#ff9dbd;--shade:rgba(0,0,0,.6)")
+                              "--link:#ffb3cc;--track:#27503f;--good:#8fe3b4;--bad:#ff9a8f;--title:#ffe6ee;--lead:#ff9dbd;--shade:rgba(0,0,0,.6);--land:#3b6a59")
 WARN = {1: ("Take care", "#d98a00"), 2: ("Poisonous", "#d2491a"), 3: ("Very poisonous", "#b3121d")}
 USE_NAMES = dict(garden="Garden", cut="Bouquets", medicine="Medicine", food="Food", decor="Decoration", worship="Worship", perfume="Perfume", farm="Farm",
                  dye="Dye", craft="Craft", cosmetic="Skin and hair", oil="Oil", textile="Cloth")
@@ -212,6 +212,81 @@ def outside_sheet(p, cut, stamp_text):
 
 
 MASS = set("coffee espresso beer drink red wine clothes sunglasses jeans food bread broccoli cauliflower cabbage guacamole honey hay paint pottery furniture machinery baggage perfume sunscreen lotion soup toilet paper cloth concrete dough chocolate sauce mashed potato ice cream plate rack binoculars ammunition".split()) | {"red wine", "ice cream", "toilet paper", "mashed potato", "chocolate sauce", "face powder", "hair spray", "parallel bars", "carbonara"}
+
+
+@st.cache_data(show_spinner=False)
+def _world(version):
+    d = os.path.join(APP_DIR, "data")
+    return json.load(open(os.path.join(d, "world.json"), encoding="utf-8")), json.load(open(os.path.join(d, "native.json"), encoding="utf-8"))
+
+
+def regions(sci):
+    """-> (world, native region numbers, regions where people brought it); both sets are empty when Kew has no record"""
+    world, native = _world(changed("data/world.json", "data/native.json"))
+    a, b = native.get(sci, ("", ""))
+    nr = lambda s: {int(s[i:i + 2], 36) for i in range(0, len(s), 2)}
+    return world, nr(a), nr(b)
+
+
+def world_map(sci, colour):
+    """Where it grows, as a map of dots. The home regions open like a flower, from their middle outwards."""
+    world, home, moved = regions(sci)
+    if not home:
+        return
+    dots = world["dots"]
+    mine = [(x, y) for x, y, a in dots if a in home]
+    cx, cy = np.median([p[0] for p in mine]), np.median([p[1] for p in mine])
+    path = lambda ps: "".join(f"M{x:g} {y:g}h0" for x, y in ps)
+    ring = [[] for _ in range(6)]
+    far = max(1.0, max(((x - cx) ** 2 + (y - cy) ** 2) ** .5 for x, y in mine))
+    for x, y in mine:
+        ring[min(5, int(6 * ((x - cx) ** 2 + (y - cy) ** 2) ** .5 / far))].append((x, y))
+    names = sorted(world["areas"][i][1] for i in home)
+    text = ", ".join(names[:12]) + (f" and {len(names) - 12} more regions" if len(names) > 12 else "")
+    w = 2 * world["r"]
+    show(f"<h2>Where it grows wild</h2><div class='world'><svg viewBox='0 0 {world['w']} {world['h']}' role='img' aria-label='World map. Native to: {esc(text)}'><g fill='none' stroke-linecap='round' stroke-width='{w:g}'>"
+         f"<path d='{path((x, y) for x, y, a in dots if a not in home and a not in moved)}' stroke='var(--land)'/><path d='{path((x, y) for x, y, a in dots if a in moved)}' stroke='{colour}' stroke-opacity='.36'/>"
+         + "".join(f"<path class='home' style='--i:{i}' d='{path(r)}' stroke='{colour}' stroke-width='{w * 1.22:g}'/>" for i, r in enumerate(ring) if r)
+         + f"</g></svg><p class='keys'><span><i style='background:{colour}'></i>Its home</span>" + (f"<span><i style='background:{colour};opacity:.36'></i>Brought there by people</span>" if moved else "") + f"</p><p class='soft'>{esc(text)}. Regions after Kew's World Checklist of Vascular Plants.</p></div>")
+
+
+EMPTY = '<svg viewBox="0 0 10 10" width="58" height="58"></svg>'
+
+
+def bouquet(im, found, flowers):
+    """the whole photo with a numbered pin on every flower, and the list beside it"""
+    h, w = im.shape[:2]
+    k = min(1.0, 1000 / max(h, w))
+    pic = b64(cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else im, "JPEG", 84)
+    kinds = {}
+    for n, q in enumerate(found, 1):
+        name = flowers[q["flower"]]["name"] if q["flower"] else q["other"]["name"]
+        kinds.setdefault((name, q["flower"]), []).append((n, q))
+    pins = "".join(f"<i class='pin{'' if q['sure'] else ' maybe'}' style='left:{100 * (q['box'][0] + q['box'][2]) / 2 / w:.1f}%;top:{100 * (q['box'][1] + q['box'][3]) / 2 / h:.1f}%;--n:{n}'>{n}</i>" for n, q in enumerate(found, 1))
+    rows = ""
+    for (name, fid), qs in sorted(kinds.items(), key=lambda t: -len(t[1])):
+        best = max(q["prob"] for _, q in qs)
+        body = (f"{glyph(fid, 58) if fid else EMPTY}<div><b>{esc(name)}{f' × {len(qs)}' if len(qs) > 1 else ''}</b>"
+                f"<span>{pct(best)} match{'' if any(q['sure'] for _, q in qs) else ', not certain'}</span></div><em>{' '.join(f'<u>{n}</u>' for n, _ in qs)}</em>")
+        rows += f"<a href='{library_link(fid)}' target='_self'>{body}</a>" if fid else f"<div class='c'>{body}</div>"
+    show(f"<h2>{len(found)} flowers, {len(kinds)} kind{'s' if len(kinds) > 1 else ''}</h2><div class='bouquet'><figure><img src='{pic}' alt='Your photo with a pin on every flower'>{pins}</figure><div class='found'>{rows}</div></div>")
+
+
+def opinion(answer, ours, flowers, match):
+    """what Pl@ntNet says, next to our own answer. match(sci) = id of our own sheet or None"""
+    if answer["state"] != "ok":
+        text = {"nothing": "Pl@ntNet did not recognise a plant in this photo.", "full": "The free questions to Pl@ntNet are used up for today. They start again at 5:30 in the morning, Indian time.",
+                "key": "Pl@ntNet did not accept the key of this app. The owner has to check PLANTNET_KEY in the settings.", "offline": "Pl@ntNet could not be reached. Please try again in a moment."}[answer["state"]]
+        show(f"<div class='second'><h3>Second opinion</h3><p>{text}</p></div>")
+        return
+    rows = ""
+    for i, n in enumerate(answer["names"]):
+        fid = match(n["sci"])
+        name = flowers[fid]["name"] if fid else (n["common"] or n["sci"])
+        rows += (f"<a href='{library_link(fid)}' target='_self'>" if fid else "<div class='c'>") + f"<b>{esc(name[0].upper() + name[1:])}</b><span><i>{esc(n['sci'])}</i>, {esc(n['family'])}</span><em>{pct(n['score'])}</em>" + ("</a>" if fid else "</div>")
+    first = match(answer["names"][0]["sci"])
+    agree = "<p class='same'>Both agree.</p>" if ours and first == ours else ""
+    show(f"<div class='second'><h3>Second opinion from Pl@ntNet</h3>{agree}<div class='rows'>{rows}</div><p class='soft small'>The image-based plant species identification service used, is based on the Pl@ntNet recognition API, regularly updated and accessible through the site <a href='https://my.plantnet.org/' target='_blank'>my.plantnet.org</a>.</p></div>")
 
 
 def scroll_to_answer(key):

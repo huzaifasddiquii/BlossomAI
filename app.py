@@ -19,6 +19,8 @@ import ui                                                                       
 from flower_engine import APP_DIR, FlowerEngine, read_image, repaint, shift_hue, to_gray  # noqa: E402
 from glyphs import glyph                                                                    # noqa: E402
 from report import build_sheet                                                              # noqa: E402
+from second_opinion import ask, in_library, key as plantnet_key                               # noqa: E402
+from share import share_card                                                                # noqa: E402
 
 ui.frame()
 ss = st.session_state
@@ -38,7 +40,7 @@ def load_engine(version):
 
 
 # An update from GitHub changes these files while the app keeps running. Then the model must be loaded again.
-VERSION = ui.changed("flower_engine.py", "model/model_info.json", "model/heads.npz", "model/finder.onnx", "data/flowers.json", "data/more_plants.json")
+VERSION = ui.changed("flower_engine.py", "model/model_info.json", "model/heads.npz", "model/finder.onnx", "data/flowers.json", "data/more_plants.json", "data/native.json")
 
 
 @st.cache_data(show_spinner=False)
@@ -136,7 +138,7 @@ if ss.get("done") != want:
         st.stop()
     if R["verdict"] != "not_flower":
         R["cut"] = engine.cut_out(R)
-        R["tests"] = None
+        R["tests"] = R["scan"] = R["opinion"] = None
         thumb = cv2.resize(R["cut"], None, fx=170 / max(R["cut"].shape[:2]), fy=170 / max(R["cut"].shape[:2]), interpolation=cv2.INTER_AREA)
         name = flowers[R["flower"]]["name"] if R["flower"] else R["other"]["name"]
         ss.pressed = [p for p in ss.pressed if p[0] != (key, name)][-11:] + [((key, name), ui.b64(thumb), name)]
@@ -192,18 +194,53 @@ def other_flowers():
     st.pills("Flowers found", list(kinds), key="other", on_change=switch, label_visibility="collapsed")
 
 
+def second_opinion(certain):
+    """Pl@ntNet is asked by itself when our own model is not certain, and with a button otherwise"""
+    k = plantnet_key()
+    if not k:
+        return
+    if R["opinion"] is None and (not certain or st.button("Ask Pl@ntNet for a second opinion", help="Sends this photo to Pl@ntNet, a research service in France. It does not store the photo.")):
+        with st.spinner("Asking Pl@ntNet ..."):
+            x0, y0, x1, y1 = R["box"]
+            m = 0.3 * max(x1 - x0, y1 - y0)
+            h, w = R["image"].shape[:2]
+            R["opinion"] = ask(R["image"][int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))], k)
+    if R["opinion"]:
+        ui.opinion(R["opinion"], R["flower"], flowers, lambda sci: in_library(sci, flowers))
+
+
+def every_flower():
+    """the bouquet scan: only for photos with two or more flowers"""
+    if len(R["every"]) < 2:
+        return
+    if R["scan"] is None:
+        R["scan"] = engine.scan(R)
+    if len(R["scan"]) > 1:
+        ui.bouquet(R["image"], R["scan"], flowers)
+
+
+def card_button(col, name, second, sci, blooms, story):
+    cut, night = R["cut"], bool(ss.get("night"))         # read here: the picture is made later, outside this session
+    col.download_button("Share card", lambda: share_card(name, second, sci, blooms, story, cut, night), file_name="petals_card.png", mime="image/png", width="stretch", on_click="ignore", help="A picture for WhatsApp or Instagram")
+
+
 # ---------------------------------------------------------------- a flower from outside the library
 if R["source"] == "outside":
     p = R["other"]
     ui.outside_sheet(p, R["cut"], ui.pct(p["prob"]).replace(">", ""))
     ui.scroll_to_answer(want)
+    second_opinion(False)
     other_flowers()
-    b1, b2, _ = st.columns([1, 1.2, 1.4])
+    b1, b2, b3, _ = st.columns([1, 1.2, .8, .6])
+    card_button(b3, p["name"], "", p["sci"], "", f"A plant from {p['native']}." if p["native"] else "")
     b1.link_button("Read on Wikipedia", ui.wiki_url(p) if p["sci"] else ui.wiki_url(dict(sci=p["name"])), width="stretch")
     b2.link_button("Check with Kew Gardens", ui.kew_url(p) if p["sci"] else ui.kew_url(dict(sci=p["name"])), width="stretch")
     w = ui.wiki_summary(p["sci"] or p["name"])
     if w:
         ui.show(f"<h2>What Wikipedia says</h2><p class='lede' style='color:var(--ink)'>{ui.esc(w[0])}</p><p class='soft'>Text from <a href='{w[1]}' target='_blank'>Wikipedia</a>, licence CC BY-SA 4.0.</p>")
+    if p["sci"]:
+        ui.world_map(p["sci"], "var(--rani)")
+    every_flower()
     ui.show("<h2>The closest flowers in the library</h2>")
     ui.closest(R["top"][:3], flowers)
     ui.footer()
@@ -220,6 +257,7 @@ ui.sheet(f, R["cut"], "Identified as" if sure else "It could be", ui.pct(R["prob
          "SHAPE MATCH" if sure else "NOT CERTAIN", "#1f6b4a" if sure else "#c77700", note, R["colours"] if sure else None)
 ui.scroll_to_answer(want)
 
+second_opinion(sure)
 if not sure:
     ui.show("<h2>Compare the closest matches</h2>")
     ui.closest(R["top"][:3], flowers)
@@ -235,14 +273,18 @@ if sure and cv2.cvtColor(R["image"][::4, ::4].copy(), cv2.COLOR_RGB2HSV)[..., 1]
 elif col and usual and sure and col[0][1] > 0.55 and not set(usual) & set(NEAR[col[0][0]].split()):
     ui.show(f"<div class='verdict'>The petals in this photo are {col[0][0]}, but this flower is usually {' or '.join(usual[:3]) if len(usual) < 3 else ', '.join(usual[:2]) + ' or ' + usual[2]}. The name comes from the shape, not the colour.</div>")
 
-b1, b2, b3, _ = st.columns([1.35, 1, 1.2, .6])
+b1, b4, b2, b3 = st.columns([1.35, .8, 1, 1.2])
+card_button(b4, f["name"], f["hindi"], f["sci"], f"Blooms: {f['season']}", f["about"][0])
 b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"petals_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
 b2.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
 b3.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
 
+every_flower()
+
 t1, t2, t3 = st.tabs(["About this flower", "How it decided", "Colour test"])
 with t1:
     ui.about(f, datetime.date.today().month)
+    ui.world_map(f["sci"], ui.accent(f))
 
 with t2:
     ui.show("<h2>Where it looked</h2>")

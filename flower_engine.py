@@ -392,7 +392,7 @@ class FlowerEngine:
         h, w = im.shape[:2]
         step(0)
         outline, boxes, whole, big7 = self.find(im)
-        boxes = boxes[:6]
+        every, boxes = boxes, boxes[:6]
         step(1)
         whole_box = (1.0, 0.0, 0.0, float(w), float(h))
         crops, geo = [], []
@@ -428,7 +428,7 @@ class FlowerEngine:
         p_flower = float(max(sigmoid((self.flower_logit(feats) * share).sum()), 0.98 * gate[i] * (0.5 + 0.5 * gate_whole.max())))
         general, general_gray = (self.general_probs(feats) * share[:, None]).sum(0), self.general_probs(gray)[0]
         res = dict(image=im, outline=outline, boxes=[dict(box=b[1:], score=b[0]) for b in (boxes or [whole_box])], found=bool(boxes),
-                   main=i, box=box, crop=crops[i], geo=geo[i], map7=m7[0], pooled=fm[0], big7=big7, p_flower=p_flower, probs=probs, logits=logits[0])
+                   main=i, box=box, every=every, crop=crops[i], geo=geo[i], map7=m7[0], pooled=fm[0], big7=big7, p_flower=p_flower, probs=probs, logits=logits[0])
         for q, g_, p in zip(res["boxes"], gate, P):
             j = int(p.argmax())
             q.update(gate=float(g_), flower=self.classes[j], prob=float(p[j]))
@@ -606,6 +606,33 @@ class FlowerEngine:
                  ("Colours turned", shift_hue(c, 140)), ("Negative", 255 - c), ("Upside down", c[::-1, ::-1].copy())]
         ans, p = self.predict_crops([t[1] for t in tests])
         return [dict(name=n, image=i, flower=a, prob=q) for (n, i), (a, q) in zip(tests, ans)]
+
+    def scan(self, r, limit=16):
+        """Name every flower in the photo, not only the main one. -> [dict(box, flower or other, prob, sure)], from left to right"""
+        im, boxes = r["image"], r["every"][:limit]
+        if not boxes:
+            return []
+        views = []
+        for j in range(len(boxes)):
+            c = self._view(im, r["outline"], boxes, j, 0.10)[0]
+            views += [c, c[:, ::-1].copy(), self._view(im, r["outline"], boxes, j, 0.40)[0], to_gray(c)]
+        f = self.run(views)
+        out = []
+        for j, b in enumerate(boxes):
+            q = f[4 * j:4 * j + 4]
+            gate = float(sigmoid(self.flower_logit(q[:3]).mean()))
+            logits = self.species_logits(q)
+            p = softmax((logits[:3].sum(0) + 0.4 * logits[3]) / 3.4 / self.t["temperature"])
+            g, gg = self.general_probs(q[:3]).mean(0), self.general_probs(q[3:4])[0]
+            i, other = int(p.argmax()), self._outside(g, gg)
+            known = self._familiar(logits[:3].mean(0), logits[3], g, gg, float(p.max())) >= 0
+            if gate < 0.5 and not (p.max() > 0.95 and known):
+                continue
+            if not known and other and other["firm"] and other["prob"] >= 0.5 * p.max():
+                out.append(dict(box=b[1:], flower=None, other=other, prob=other["prob"], sure=False))
+            else:
+                out.append(dict(box=b[1:], flower=self.classes[i], other=None, prob=float(p[i]), sure=bool(known and p[i] >= self.t["sure"])))
+        return sorted(out, key=lambda q: q["box"][0] + q["box"][2])
 
     # -------------------------------------------------- cut the flower out, like a pressed specimen
     def cut_out(self, r, size=520):

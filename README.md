@@ -32,6 +32,14 @@ Upload any photo or use the camera. The app finds the flower, cuts it out, press
 | A flower it **never learned** | It says so, and names it from general knowledge when it can |
 | A **cat**, a car, a cup | "This is not a photo of a flower. It looks like a cat." |
 
+More things to play with:
+
+* **Bouquet scan:** a photo with several flowers gets a numbered pin on each one, with all the names beside it.
+* **World map:** 1,949 dots show where the flower grows wild. Its home regions open like a flower.
+* **Share card:** a picture for WhatsApp or Instagram with the pressed flower, its name, one story and a QR code.
+* **Colour test:** paint the petals yourself and watch whether the name stays the same.
+* **Second opinion:** when the model is not certain, the app can ask Pl@ntNet, a free research service (see below).
+
 The library holds 267 flowers: garden flowers, Indian flowers from mogra to palash, and 60 rare or unusual ones such as the bat flower, the jade vine, Rafflesia and the flying duck orchid. For each of them it shows the correct name, Hindi name, scientific name, family, season, what makes it special, uses (perfume, worship, medicine, food ...), where the name comes from, who described it and when, and a warning if it is poisonous.
 
 <table>
@@ -100,7 +108,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (604 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (884 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
 
 ## Results
 
@@ -195,6 +203,15 @@ Plant names, authors, years and native areas come from the **World Checklist of 
 2. Open [share.streamlit.io](https://share.streamlit.io), choose **Create app**, pick the repository, and set the main file to `app.py`.
 3. Under **Advanced settings** choose Python 3.12, then press **Deploy**.
 
+## Second opinion from Pl@ntNet (optional)
+
+The app works without it. To switch it on, make a free account at [my.plantnet.org](https://my.plantnet.org) (500 questions a day), copy the API key and save it as a secret, never in the code:
+
+* **Streamlit Community Cloud:** open the app's settings, then *Secrets*, and write `PLANTNET_KEY = "your key"`
+* **On your computer:** the same line in a new file `.streamlit/secrets.toml`. Git ignores this file
+
+When the own model is certain, a photo is sent only after a click. When it is not certain, the app asks by itself.
+
 ## Teach it a new flower
 
 Collect 15 or more photos in one folder, then:
@@ -215,7 +232,8 @@ app.py                  the page people see first
 pages/                  flower library, how it was built
 flower_engine.py        the model logic, no Streamlit inside
 ui.py  glyphs.py        drawing: sheet, season wheel, 267 flower drawings
-report.py               the PDF sheet
+report.py  share.py     the PDF sheet and the share card
+second_opinion.py       asks Pl@ntNet, if a key is set
 fresh.py                loads changed files after an update from GitHub
 data/                   facts of the 267 flowers, Kew facts of the other plants, test results
 model/                  the network in two parts, the finder, the trained heads
