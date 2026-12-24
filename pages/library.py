@@ -36,6 +36,7 @@ if chosen:
     b.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
     c.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
     ui.about(f, now)
+    ui.world_map(f["sci"], ui.accent(f))
     same = [g for g in F if g["family"] == f["family"] and g["id"] != f["id"]][:6]
     if same:
         ui.show(f"<h2>From the same family</h2><p class='lede'>{ui.esc(f['family'])}, the {ui.esc(f['family_common'].lower())}.</p>" + ui.shelf(same))

@@ -183,3 +183,17 @@ def test_the_upload_box_never_moves():
     empty = place(at)
     at.button(key="s0").click().run()
     assert not at.exception and len(empty) == 1 and place(at) == empty
+
+
+def test_second_opinion_on_the_page(monkeypatch):
+    """asked only after a click when our own model is certain"""
+    import second_opinion
+    monkeypatch.setenv("PLANTNET_KEY", "test")
+    calls = []
+    answer = dict(state="ok", names=[dict(sci="Nelumbo nucifera", common="sacred lotus", family="Nelumbonaceae", genus="Nelumbo", score=.97)])
+    monkeypatch.setattr(second_opinion, "ask", lambda im, k: calls.append(k) or answer)
+    at = run()
+    at.button(key="s0").click().run()
+    assert not calls and not at.exception
+    next(b for b in at.button if "Pl@ntNet" in b.label).click().run()
+    assert calls == ["test"] and "Both agree" in text(at) and not at.exception
