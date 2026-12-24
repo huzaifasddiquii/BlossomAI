@@ -8,6 +8,7 @@ import re
 import urllib.parse
 import urllib.request
 
+import cv2
 import numpy as np
 import streamlit as st
 from PIL import Image
@@ -37,13 +38,14 @@ def show(h):
 def frame(title="PetalPrint: name a flower from its photo"):
     st.set_page_config(page_title=title, page_icon="🌸", layout="wide", initial_sidebar_state="collapsed")
     css = open(os.path.join(APP_DIR, "assets", "style.css"), encoding="utf-8").read()
+    ss = st.session_state
     if st.query_params.get("dark") == "1":              # links inside the page reload it, so they carry the theme along
-        st.session_state.setdefault("dark", True)
-    dark = st.session_state.get("dark", False)
+        ss.setdefault("night", True)
+    ss.dark = dark = ss.get("night", False)             # a switch forgets its position on another page, so the choice is kept beside it
     st.html(f"<style>:root{{{DARK if dark else LIGHT}}}{css}</style>")
     cols = ["#e9629a", "#f6b93b", "#ffffff", "#6f86ee", "#e9629a", "#f6b93b", "#ff9dbf"]
     spots = [(6, 17, 26, 0), (19, 12, 34, -9), (37, 20, 29, -19), (55, 14, 38, -4), (71, 18, 31, -24), (84, 13, 27, -13), (94, 19, 36, -30)]
-    show("<div class='drift'>" + "".join(f"<i style='left:{x}%;--s:{s}px;--t:{t}s;--d:{d}s;--c:{c}'></i>" for (x, s, t, d), c in zip(spots, cols)) + "</div>")
+    show(f"<div class='drift{' night' if dark else ''}'>" + "".join(f"<i style='left:{x}%;--s:{s}px;--t:{t}s;--d:{d}s;--c:{c}'></i>" for (x, s, t, d), c in zip(spots, cols)) + "</div>")
 
 
 def top_bar():
@@ -52,7 +54,7 @@ def top_bar():
         st.page_link("pages/library.py", label="Flower library")
         st.page_link("pages/about_ai.py", label="How it was built")
         st.space("stretch") if hasattr(st, "space") else None
-        st.toggle("Dark", key="dark")
+        st.toggle("Dark", key="dark", on_change=lambda: st.session_state.update(night=st.session_state.dark))
 
 
 def footer():
@@ -75,7 +77,7 @@ def b64(img, fmt="PNG", quality=86):
 
 # ------------------------------------------------------------------ hero
 def _lp(d, cls, shut, w):
-    return f"<path class='{cls} lp' d='{d}' style='--shut:{shut}deg;--w:{w}s' stroke='rgba(90,20,55,.28)' stroke-width='1.4'/>"
+    return f"<path class='{cls} lp' d='{d}' style='--shut:{shut}deg;--w:{w}s;--far:{w * 2.4:.2f}s' stroke='rgba(90,20,55,.28)' stroke-width='1.4'/>"
 
 
 def hero():
@@ -95,7 +97,8 @@ def hero():
         p += _lp(petal(t, L, W), c, -t * .8, w)
     lotus = ("<svg viewBox='0 0 400 300' role='img' aria-label='A lotus that keeps changing colour'>"
              "<ellipse class='ripple' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/><ellipse class='ripple two' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/>"
-             "<path d='M52,262 a148,20 0 1 0 296,0 a148,20 0 1 0 -296,0Z' fill='#2f7a55'/><path d='M200,262 L70,252 M200,262 L330,252 M200,262 L118,276 M200,262 L282,276 M200,262 L200,281' stroke='#1f5c3f' stroke-width='2'/>" + p + "</svg>")
+             "<path d='M52,262 a148,20 0 1 0 296,0 a148,20 0 1 0 -296,0Z' fill='#2f7a55'/><path d='M200,262 L70,252 M200,262 L330,252 M200,262 L118,276 M200,262 L282,276 M200,262 L200,281' stroke='#1f5c3f' stroke-width='2'/><g class='sway'>" + p + "</g>"
+             + "".join(f"<path class='drop' style='--n:{i};fill:{c}' d='M200,0 C207,11 211,17 211,23 a11,11 0 0 1 -22,0 C189,17 193,11 200,0Z'/><ellipse class='splash' style='--n:{i}' cx='200' cy='112' rx='46' ry='30' fill='none' stroke='{c}' stroke-width='3'/>" for i, c in enumerate(("#f6c22f", "#6a83ec", "#f4f1ea", "#ef86b2"))) + "</svg>")
     show(f"""<div class='hero' style='visibility:hidden'><div>
       <h1>PetalPrint</h1>
       <p class='lead'>Names a flower from its shape and pattern, not its colour.</p>
@@ -110,9 +113,18 @@ def small_hero():
 
 
 # ------------------------------------------------------------------ waiting
-def waiting(text):
-    petals = "".join(f"<g class='pt' style='--a:{a}deg'><path d='M0,0 C-13,-12 -14,-33 0,-44 C14,-33 13,-12 0,0Z' fill='{c}'/></g>" for a, c in zip(range(0, 360, 45), ["#c9185b", "#e9629a"] * 4))
-    return f"<div class='wait'><svg viewBox='-50 -50 100 100'>{petals}<circle r='8' fill='#f2a100'/></svg><p>{esc(text)}</p></div>"
+STEPS = ("Finding the flower", "Reading its shape and pattern", "Checking the name")
+
+
+def waiting(im):
+    """The visitor's photo already lies on the paper and a magnifying lens glides over it while the model works.
+    Returns a function: step number -> HTML."""
+    h, w = im.shape[:2]
+    k = 300 / max(h, w)
+    W, H = round(w * k), round(h * k)
+    photo = b64(cv2.resize(im, (max(2, W * 3 // 2), max(2, H * 3 // 2)), interpolation=cv2.INTER_AREA), "JPEG", 78)
+    left = (f"<div class='sheet wait'><div class='press'><div class='scan' style='--W:{W}px;--H:{H}px;--photo:url({photo})'><div class='lens'></div></div></div>")
+    return lambda now: left + "<div class='label'><ol class='wait-steps'>" + "".join(f"<li class='{'done' if i < now else 'now' if i == now else 'next'}'>{s}</li>" for i, s in enumerate(STEPS)) + "</ol></div></div>"
 
 
 # ------------------------------------------------------------------ the sheet
@@ -144,17 +156,34 @@ def warning(f):
 TAPES = "<div class='tape a'></div><div class='tape b'></div><div class='tape c'></div>"
 
 
-def sheet(f, picture, intro, st_text, st_sub, st_col, note="", cut=True):
-    pic = (f"<div class='specimen'><img src='{picture}' alt='The flower from your photo'>" if cut else f"<div class='specimen'><img class='plain-photo' src='{picture}' alt='Your photo'>") + TAPES + "</div>"
-    show(f"<div class='sheet'><div class='press'>{pic}</div>"
-         f"<div class='label'>{stamp(st_text, st_sub, st_col)}{label(f, intro)}{warning(f)}{note}</div></div>")
+def specimen(cut):
+    """The photo lands on the paper, the outline that the model found is drawn around the flower, the rest of the photo
+    fades away, and the flower is lifted, pressed and taped. cut: RGBA picture; its colours still hold the whole photo."""
+    h, w = cut.shape[:2]
+    found, _ = cv2.findContours((cut[..., 3] > 110).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    found = sorted((c for c in found if cv2.contourArea(c) > 0.006 * w * h), key=cv2.contourArea, reverse=True)[:6]
+    line = "".join("M" + "L".join(f"{x},{y}" for x, y in cv2.approxPolyDP(c, 1.2, True)[:, 0]) + "Z" for c in found)
+    return (f"<div class='specimen live' style='aspect-ratio:{w}/{h};--r:{w / h:.3f}'><img class='cut' src='{b64(cut, 'WEBP', 90)}' alt='The flower from your photo'>"
+            f"<img class='print' src='{b64(cut[..., :3], 'JPEG', 80)}' alt='' aria-hidden='true'><svg class='trace' viewBox='0 0 {w} {h}' aria-hidden='true'><path pathLength='1' d='{line}'/><path pathLength='1' d='{line}'/></svg>{TAPES}</div>")
 
 
-def outside_sheet(p, picture, stamp_text):
+def shower(colours):
+    """a handful of petals in the flower's own colours, thrown once over the finished sheet"""
+    c = [x[2] for x in colours] or ["#e9629a", "#f6b93b"]
+    spots = [((i * 37) % 100, (i * 13 % 20) / 28, 2.4 + (i * 7 % 10) / 10, 13 + i * 5 % 11) for i in range(20)]           # left %, delay, seconds, size
+    return "<div class='shower' aria-hidden='true'>" + "".join(f"<i style='left:{x}%;--d:{d}s;--t:{t}s;--s:{s}px;--c:{c[i % len(c)]};--x:{(-1) ** i * (18 + 5 * (i % 4))}px'></i>" for i, (x, d, t, s) in enumerate(spots)) + "</div>"
+
+
+def sheet(f, cut, intro, st_text, st_sub, st_col, note="", colours=None):
+    show(f"<div class='sheet show'><div class='press'>{specimen(cut)}</div>"
+         f"<div class='label'>{stamp(st_text, st_sub, st_col)}{label(f, intro)}{warning(f)}{note}</div>{shower(colours) if colours is not None else ''}</div>")
+
+
+def outside_sheet(p, cut, stamp_text):
     """a flower that is not in the library: name from general knowledge, facts from Kew"""
     rows = [("Family", esc(p["family"])), ("Kind of plant", esc(p["kind"])), ("Native to", esc(p["native"])), ("Present name", esc(p["named"]))]
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows if v)
-    show(f"<div class='sheet'><div class='press'><div class='specimen'><img src='{picture}' alt='The flower from your photo'>{TAPES}</div></div>"
+    show(f"<div class='sheet show'><div class='press'>{specimen(cut)}</div>"
          f"<div class='label'>{stamp(stamp_text, 'FROM OUTSIDE', '#3445b4')}<p class='answer'>Not in the library, but it looks like</p><h2>{esc(p['name'])}</h2><p class='sci'>{esc(p['sci'])}</p><dl>{dl}</dl>"
          "<div class='ext-note'>The app has no training photos of this one. The name comes from the general knowledge of the pretrained network, so please check it.</div></div></div>")
 

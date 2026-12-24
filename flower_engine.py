@@ -382,12 +382,14 @@ class FlowerEngine:
     # -------------------------------------------------- the whole job
     focus = True
 
-    def analyse(self, im, force=False, pick=None):
-        """im: RGB uint8. pick = number of the flower to look at when there are several.
+    def analyse(self, im, force=False, pick=None, step=lambda i: None):
+        """im: RGB uint8. pick = number of the flower to look at when there are several. step(0..2) is called as the work goes on.
         Returns a dict; 'verdict' is 'flower', 'unsure' or 'not_flower'."""
         h, w = im.shape[:2]
+        step(0)
         outline, boxes, whole, big7 = self.find(im)
         boxes = boxes[:6]
+        step(1)
         whole_box = (1.0, 0.0, 0.0, float(w), float(h))
         crops, geo = [], []
         for j in range(max(1, len(boxes))):
@@ -409,6 +411,7 @@ class FlowerEngine:
         # look at the main flower four times: close, mirrored, with some surroundings, and without colour
         views = [crops[i], crops[i][:, ::-1].copy(), self._view(im, outline, boxes or [whole_box], i, 0.45)[0], to_gray(crops[i])]
         fm, m7, _ = self.run(views, maps=True)
+        step(2)
         feats, weight = list(fm[:3]), [1.0, 1.0, 0.7]
         if len(boxes) <= 1:                       # only one flower: the whole photo is evidence too
             feats += list(whole)

@@ -74,7 +74,7 @@ with left:
         up = shot or up
 with right:
     ui.show("<p style='margin:0 0 6px;font-weight:600'>Or test it with one of these</p>")
-    ui.show("<style>" + "".join(f".st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
+    ui.show("<style>" + "".join(f".stApp .st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
     with st.container(key="samples"):
         for r in range(2):
             for c, i in zip(st.columns(4, gap="small"), range(4 * r, 4 * r + 4)):
@@ -99,11 +99,14 @@ if data is None:
 # ---------------------------------------------------------------- look at it (only once per photo)
 key = hashlib.md5(data).hexdigest()
 want = (key, ss.get("force") == key, ss.get("pick") if ss.get("pick_for") == key else None, VERSION)
+box, nudge = st.empty(), st.empty()                 # always there, so that the sheet below keeps its place and its animation plays only once
 if ss.get("done") != want:
-    box = st.empty()
-    box.markdown(ui.waiting("Finding the flower and comparing its shape and pattern..."), unsafe_allow_html=True)
     try:
-        R = engine.analyse(read_image(data), force=want[1], pick=want[2])
+        im = read_image(data)
+        lens = ui.waiting(im)
+        with nudge:
+            ui.scroll_to_answer(("wait",) + want)
+        R = engine.analyse(im, force=want[1], pick=want[2], step=lambda i: box.markdown(lens(i), unsafe_allow_html=True))
     except ValueError as e:
         box.empty()
         st.error(str(e))
@@ -116,6 +119,7 @@ if ss.get("done") != want:
         name = flowers[R["flower"]]["name"] if R["flower"] else R["other"]["name"]
         ss.pressed = [p for p in ss.pressed if p[0] != (key, name)][-11:] + [((key, name), ui.b64(thumb), name)]
     box.empty()
+    nudge.empty()
     ss.done, ss.R = want, R
 R = ss.R
 
@@ -169,7 +173,7 @@ def other_flowers():
 # ---------------------------------------------------------------- a flower from outside the library
 if R["source"] == "outside":
     p = R["other"]
-    ui.outside_sheet(p, ui.b64(R["cut"], "WEBP", 90), ui.pct(p["prob"]).replace(">", ""))
+    ui.outside_sheet(p, R["cut"], ui.pct(p["prob"]).replace(">", ""))
     ui.scroll_to_answer(want)
     other_flowers()
     b1, b2, _ = st.columns([1, 1.2, 1.4])
@@ -192,8 +196,8 @@ if ext:
 elif not sure:
     p = R["other"]
     note = "<div class='warn-tag' style='--w:#d98a00'><b>Not certain.</b> This may be a flower that the app never learned." + (f" It could also be {ui.esc(p['name'])}" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + "." if p and p["prob"] > 0.1 else "") + " A closer, sharper photo helps.</div>"
-ui.sheet(f, ui.b64(R["cut"], "WEBP", 90), "Identified as" if sure else "It could be", ui.pct(R["prob"]).replace(">", ""),
-         "SHAPE MATCH" if sure and not ext else "EXTENDED LIST" if ext else "NOT CERTAIN", "#1f6b4a" if sure and not ext else "#3445b4" if ext else "#c77700", note)
+ui.sheet(f, R["cut"], "Identified as" if sure else "It could be", ui.pct(R["prob"]).replace(">", ""),
+         "SHAPE MATCH" if sure and not ext else "EXTENDED LIST" if ext else "NOT CERTAIN", "#1f6b4a" if sure and not ext else "#3445b4" if ext else "#c77700", note, R["colours"] if sure else None)
 ui.scroll_to_answer(want)
 
 if not sure and not ext:

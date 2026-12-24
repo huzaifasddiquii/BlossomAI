@@ -109,3 +109,31 @@ def test_nothing_lies_on_top_of_the_menu():
     """Streamlit Cloud puts its own header over the first 60 pixels, exactly where the menu and the dark switch are."""
     css = open(os.path.join(APP_DIR, "assets", "style.css"), encoding="utf-8").read()
     assert '[data-testid="stHeader"] { display: none !important; }' in css
+
+
+def test_dark_mode_stays_on_every_page():
+    at = AppTest.from_file(os.path.join(APP_DIR, "app.py"), default_timeout=120).run()
+    at.toggle(key="dark").set_value(True).run()
+    assert at.session_state["dark"]
+    for page in ("pages/library.py", "pages/about_ai.py", "app.py"):
+        at.switch_page(page).run()
+        assert not at.exception and at.session_state["dark"], page
+    at.toggle(key="dark").set_value(False).run()
+    assert not at.session_state["dark"]
+
+
+def test_the_show_uses_the_outline_of_the_model(engine, photo):
+    r = engine.analyse(photo("lotus.jpg"))
+    h = ui.specimen(engine.cut_out(r))
+    line = h.split("pathLength='1' d='")[1].split("'")[0]
+    assert line.startswith("M") and line.endswith("Z") and line.count("L") > 25                  # a real outline, not a box
+    assert "class='print'" in h and "class='cut'" in h and h.count("tape") >= 3
+
+
+def test_waiting_names_the_real_steps(engine, photo):
+    seen = []
+    engine.analyse(photo("lotus.jpg"), step=seen.append)
+    assert seen == [0, 1, 2]
+    lens = ui.waiting(photo("lotus.jpg"))
+    assert "class='now'>Reading its shape" in lens(1) and "class='done'>Finding" in lens(1)
+    assert lens(0).split("<ol")[0] == lens(2).split("<ol")[0]                                    # the photo part stays the same, so the lens glides on
