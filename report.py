@@ -9,7 +9,7 @@ from PIL import Image
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(APP_DIR, "assets", "fonts")
-INK, SOFT, RANI, LINE, PAPER = (20, 50, 42), (77, 102, 91), (168, 18, 80), (196, 211, 198), (252, 253, 249)
+INK, SOFT, RANI, LINE, PAPER = (69, 26, 46), (124, 82, 99), (190, 28, 90), (239, 208, 215), (255, 253, 252)
 WARN = {1: ("Take care", (217, 138, 0)), 2: ("Poisonous", (210, 73, 26)), 3: ("Very poisonous", (179, 18, 29))}
 MONTHS = "JFMAMJJASOND"
 

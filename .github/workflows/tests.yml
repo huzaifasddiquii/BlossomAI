@@ -7,15 +7,38 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: ${{ matrix.system }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: ubuntu-latest, python: "3.12"}
+          - {system: windows-latest, python: "3.12"}
+          - {system: macos-latest, python: "3.11"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Run tests
         run: python -m pytest -q
+        env:
+          PYTHONUTF8: "1"
+      - name: The start file really starts the app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process cmd -ArgumentList '/c start_windows.bat --server.headless true --server.port 8765 > start.log 2>&1'
+          foreach ($i in 1..80) { Start-Sleep 5; try { if ((Invoke-WebRequest http://localhost:8765/_stcore/health -UseBasicParsing).Content -eq 'ok') { 'The app is running.'; exit 0 } } catch {} }
+          Get-Content start.log; exit 1
+      - name: The start file really starts the app (Mac and Linux)
+        if: runner.os != 'Windows'
+        run: |
+          bash start_mac.command --server.headless true --server.port 8765 > start.log 2>&1 &
+          for i in $(seq 80); do sleep 5; if curl -fs http://localhost:8765/_stcore/health; then echo " The app is running."; exit 0; fi; done
+          cat start.log; exit 1

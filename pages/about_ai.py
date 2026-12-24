@@ -12,7 +12,7 @@ import ui                   # noqa: E402
 from glyphs import glyph    # noqa: E402
 
 ui.frame("How PetalPrint was built")
-ui.top_bar()
+ui.top_bar(3)
 
 
 @st.cache_data

@@ -1,0 +1,7 @@
+* text=auto
+*.command text eol=lf
+*.bat text eol=crlf
+*.npz binary
+*.onnx* binary
+*.webp binary
+*.woff2 binary

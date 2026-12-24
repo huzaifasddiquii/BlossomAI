@@ -81,6 +81,17 @@ with left:
     if st.toggle("Use the camera", key=f"cam_on{ss.up_key}"):
         shot = st.camera_input("Take a photo", key=f"cam{ss.up_key}", on_change=forget_sample, label_visibility="collapsed")
         up = shot or up
+    if up is not None and not ss.sample:
+        mark = hashlib.md5(up.getvalue()).hexdigest()
+        if ss.get("got", (0,))[0] != mark:
+            try:
+                im = read_image(up.getvalue())
+                k = 236 / min(im.shape[:2])
+                ss.got = (mark, ui.b64(cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), "JPEG", 82), im.shape[1], im.shape[0])
+            except ValueError:
+                ss.got = (mark, None)              # the message about a broken file comes further down
+        if ss.got[1]:
+            ui.received(up.name, *ss.got[1:])
 with right:
     ui.show("<p style='margin:0 0 6px;font-weight:600'>Or test it with one of these</p>")
     ui.show("<style>" + "".join(f".stApp .st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
@@ -101,7 +112,7 @@ else:
 
 if data is None:
     ui.show("""<h2>Try to fool it</h2><p class='lede'>Most flower apps lean on colour. This one was trained on photos with the colour taken away or changed, so you can test it hard.</p>
-      <ul class='lines' style='--accent:#c9185b'><li>Paint a lotus yellow or turn the photo into a negative. The name should stay the same.</li>
+      <ul class='lines' style='--accent:var(--rani)'><li>Paint a lotus yellow or turn the photo into a negative. The name should stay the same.</li>
       <li>Turn the photo upside down, crop half of the flower away, or stand far back.</li><li>Use a photo with several different flowers. It picks the clearest one, and you can switch to the others.</li>
       <li>Give it a cat, a car or a cup. It should say that there is no flower, and what it sees instead.</li></ul>""")
     ui.footer()
