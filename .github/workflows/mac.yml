@@ -1,0 +1,36 @@
+# Kept apart, because free Mac machines at GitHub are often all busy. Then only this one has to be started again.
+name: tests on a Mac
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.system }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: macos-latest, python: "3.11"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run tests
+        run: python -m pytest -q
+        env:
+          PYTHONUTF8: "1"
+      - name: The start file really starts the app (Mac)
+        if: runner.os != 'Windows'
+        run: |
+          bash start_mac.command --server.headless true --server.port 8765 > start.log 2>&1 &
+          for i in $(seq 80); do sleep 5; if curl -fs http://localhost:8765/_stcore/health; then echo " The app is running."; exit 0; fi; done
+          cat start.log; exit 1

@@ -10,7 +10,7 @@ import numpy as np
 SIZE = 224
 KINDS = {"clean": "Normal photo", "yellow": "Petals painted yellow", "blue": "Petals painted blue", "hue": "All colours turned", "gray": "Black and white", "negative": "Negative",
          "upside_down": "Upside down", "rot90": "Turned on its side", "bad_crop": "Only a third of the photo left", "small": "Flower small in the frame",
-         "whatsapp": "Blurred and heavily compressed", "dark": "Very dark"}
+         "whatsapp": "Blurred and heavily compressed", "dark": "Very dark", "ink": "Petals nearly black"}
 
 
 def centre(im, s=SIZE, pct=0.95):
@@ -79,6 +79,36 @@ def paint(im, deg, strength=1.0):
     return (im * leaf + n * (1 - leaf)).astype(np.uint8)
 
 
+def ink(im, deg, depth=.33, heart=True):
+    """a nearly black flower: one deep colour with a silky shine. Green leaves stay, and the yellow heart can stay too"""
+    h = cv2.cvtColor(im, cv2.COLOR_RGB2HSV)
+    hue, sat, val = cv2.split(h)
+    keep = (hue > 32) & (hue < 90) & (sat > 45)
+    if heart:
+        keep |= (hue > 14) & (hue <= 32) & (sat > 70) & (val > 110)
+    keep = cv2.GaussianBlur(keep.astype(np.uint8) * 255, (0, 0), 2).astype(np.float32)[..., None] / 255
+    v = val.astype(np.float32)
+    lo, hi = np.percentile(v, (3, 97))
+    t = np.clip((v - lo) / max(20, hi - lo), 0, 1)
+    n = h.copy()
+    n[..., 0] = int(deg / 2) % 180
+    n[..., 1] = np.clip(225 - 90 * t ** 3, 0, 255).astype(np.uint8)
+    n[..., 2] = np.clip(14 + 255 * depth * (.25 * t + .75 * t ** 2) + 300 * np.clip(t - .88, 0, 1), 0, 255).astype(np.uint8)
+    n = cv2.cvtColor(n, cv2.COLOR_HSV2RGB).astype(np.float32)
+    return (im * keep + n * (1 - keep)).astype(np.uint8)
+
+
+def neon(im, deg):
+    """a pale flower in cold light on a dark ground, as pictures made by computers often show it"""
+    h = cv2.cvtColor(im, cv2.COLOR_RGB2HSV)
+    v = h[..., 2].astype(np.float32) / 255
+    g = cv2.GaussianBlur(v, (0, 0), 7)
+    h[..., 0] = int(deg / 2) % 180
+    h[..., 1] = np.clip(60 + 120 * (1 - v), 0, 255).astype(np.uint8)
+    h[..., 2] = np.clip(255 * (.75 * v ** 1.5 + .35 * g ** 1.5), 0, 255).astype(np.uint8)
+    return cv2.cvtColor(h, cv2.COLOR_HSV2RGB)
+
+
 def gray(im):
     return cv2.cvtColor(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
 
@@ -135,6 +165,10 @@ def random_view(im, r, background=None):
         c = gray(c)
     elif p < .68:
         c = 255 - c
+    elif p < .77:
+        c = ink(c, r.choice([r.uniform(225, 360), r.uniform(0, 18)]), r.uniform(.22, .48), r.rand() < .6)
+    elif p < .80:
+        c = neon(c, r.uniform(190, 260))
     if r.rand() < .55:
         c = jitter(c, r)
     if r.rand() < .3:
@@ -148,4 +182,5 @@ def damage(im, kind, r):
     return {"clean": lambda: c, "hue": lambda: turn_colours(c, r.choice([60, 90, 120, 150, 180, 210, 240, 300])), "yellow": lambda: paint(c, 52), "blue": lambda: paint(c, 225),
             "gray": lambda: gray(c), "negative": lambda: 255 - c, "upside_down": lambda: c[::-1, ::-1].copy(), "rot90": lambda: np.rot90(c).copy(),
             "bad_crop": lambda: random_crop(im, r, .28, .42), "small": lambda: small_in_frame(im, r, .5), "whatsapp": lambda: compress(cv2.GaussianBlur(c, (0, 0), 1.3), 20),
-            "dark": lambda: cv2.convertScaleAbs(c, alpha=.35, beta=0)}[kind]()
+            "dark": lambda: cv2.convertScaleAbs(c, alpha=.35, beta=0),
+            "ink": lambda: ink(c, r.choice([255, 280, 335, 350]))}[kind]()

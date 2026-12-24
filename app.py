@@ -268,10 +268,13 @@ other_flowers()
 NEAR = {"white": "white cream", "cream": "cream white yellow", "yellow": "yellow cream orange", "orange": "orange yellow red", "red": "red orange pink", "pink": "pink purple red white", "deep pink": "pink purple red",
         "purple": "purple pink blue", "lilac": "purple blue pink white", "blue": "blue purple", "maroon": "red purple", "green": "green white yellow cream", "brown": "red orange yellow purple"}
 col, usual = R["colours"], f["usual_colours"]
+strange = [c for c in col if usual and not set(usual) & set(NEAR[c[0]].split())]        # petal colours that this flower does not have in nature
+odd = sum(c[1] for c in strange)
 if sure and cv2.cvtColor(R["image"][::4, ::4].copy(), cv2.COLOR_RGB2HSV)[..., 1].mean() < 9:
     ui.show("<div class='verdict'>This photo has no colour at all. The name comes from the shape and pattern alone.</div>")
-elif col and usual and sure and col[0][1] > 0.55 and not set(usual) & set(NEAR[col[0][0]].split()):
-    ui.show(f"<div class='verdict'>The petals in this photo are {col[0][0]}, but this flower is usually {' or '.join(usual[:3]) if len(usual) < 3 else ', '.join(usual[:2]) + ' or ' + usual[2]}. The name comes from the shape, not the colour.</div>")
+elif usual and sure and odd > 0.4 and odd >= 3 * (sum(c[1] for c in col) - odd):
+    dark = max(sum(int(c[2][k:k + 2], 16) for k in (1, 3, 5)) for c in strange) < 270        # both brown and violet can be nearly black
+    ui.show(f"<div class='verdict'>The petals in this photo are {'nearly black' if dark else strange[0][0]}, but this flower is usually {' or '.join(usual[:3]) if len(usual) < 3 else ', '.join(usual[:2]) + ' or ' + usual[2]}. The name comes from the shape, not the colour.</div>")
 
 b1, b4, b2, b3 = st.columns([1.35, .8, 1, 1.2])
 card_button(b4, f["name"], f["hindi"], f["sci"], f"Blooms: {f['season']}", f["about"][0])
