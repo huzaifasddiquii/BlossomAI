@@ -15,7 +15,7 @@
 html, body, .stApp, .stMarkdown, .stButton button, .stDownloadButton button, input, textarea, [data-testid="stWidgetLabel"], [data-baseweb="tab"], [data-baseweb="select"], [data-testid="stFileUploader"], [data-testid="stAlert"] { font-family: 'Mukta', 'Segoe UI', sans-serif !important; }
 .stApp { background: var(--page); color: var(--ink); }
 .stMarkdown, .stMarkdown p, .stMarkdown li { color: var(--ink); font-size: 1.06rem; line-height: 1.6; }
-[data-testid="stHeader"] { background: transparent; }
+[data-testid="stHeader"] { display: none !important; }        /* on Streamlit Cloud it lies on top of our menu and catches every click */
 #MainMenu, footer, [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], .stDeployButton { display: none !important; }
 .block-container { max-width: 1180px; padding-top: 1.4rem; padding-bottom: 4rem; position: relative; z-index: 1; }
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { display: none !important; }
