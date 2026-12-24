@@ -103,3 +103,9 @@ def test_an_update_from_github_loads_the_model_again(monkeypatch):
     at = run()
     at.run()
     assert not at.exception and len(made) == 1
+
+
+def test_nothing_lies_on_top_of_the_menu():
+    """Streamlit Cloud puts its own header over the first 60 pixels, exactly where the menu and the dark switch are."""
+    css = open(os.path.join(APP_DIR, "assets", "style.css"), encoding="utf-8").read()
+    assert '[data-testid="stHeader"] { display: none !important; }' in css
