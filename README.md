@@ -1,18 +1,22 @@
 <div align="center">
 
-# PetalPrint: name a flower from its photo
-
-**A Streamlit app that recognises a flower from its shape and pattern, not from its colour, and tells its story: season, uses, name and discovery.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner_night.svg">
+  <img src="assets/banner_day.svg" width="100%" alt="PetalPrint: names a flower from its shape and pattern, not its colour">
+</picture>
 
 ### [Open the app: petalprint.streamlit.app](https://petalprint.streamlit.app)
 
 [![tests](https://github.com/huzaifasddiquii/petalprint/actions/workflows/tests.yml/badge.svg)](https://github.com/huzaifasddiquii/petalprint/actions/workflows/tests.yml)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-tested-7a1642)
+![Python](https://img.shields.io/badge/Python-3.10%20to%203.13-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED?logo=onnx&logoColor=white)
-![Test accuracy](https://img.shields.io/badge/Test%20accuracy-98.0%25-2ea44f)
+![Test accuracy](https://img.shields.io/badge/Test%20accuracy-98.0%25-cf1f63)
 
-<img src="assets/demo.gif" width="900" alt="A yellow painted lotus is recognised as a lotus, then the colour test and the season wheel">
+[What it does](#what-it-does) &nbsp; [Run it](#run-it-on-your-computer) &nbsp; [Results](#results) &nbsp; [How it works](#how-it-works) &nbsp; [Data](#data) &nbsp; [Teach it a new flower](#teach-it-a-new-flower)
+
+<img src="assets/demo.webp" width="900" alt="A yellow painted lotus is recognised as a lotus, then the colour test, a rare bat flower and a cat">
 
 </div>
 
@@ -33,13 +37,70 @@ The library holds 267 flowers: garden flowers, Indian flowers from mogra to pala
 <table>
 <tr>
 <td width="50%"><img src="assets/shot_home.jpg" alt="Start page"><p align="center"><sub>Start page. The lotus keeps changing colour, its label does not</sub></p></td>
-<td width="50%"><img src="assets/shot_dark.jpg" alt="Dark theme"><p align="center"><sub>Dark theme</sub></p></td>
+<td width="50%"><img src="assets/shot_dark.jpg" alt="Dark theme"><p align="center"><sub>Dark theme: the garden at night</sub></p></td>
 </tr>
 <tr>
 <td><img src="assets/shot_decided.jpg" alt="How it decided"><p align="center"><sub>How it decided: outline, chosen flower and heatmap</sub></p></td>
 <td><img src="assets/shot_colour.jpg" alt="Colour test"><p align="center"><sub>Colour test: six versions of the same photo</sub></p></td>
 </tr>
 </table>
+
+## Run it on your computer
+
+You need **Python 3.10 to 3.13** ([python.org/downloads](https://www.python.org/downloads/)) and about 1 GB of free space. First get the project: press the green **Code** button above, choose **Download ZIP** and unpack it, or use `git clone https://github.com/huzaifasddiquii/petalprint.git`.
+
+### The easy way: one double-click
+
+| System | What to do |
+|---|---|
+| **Windows** | Double-click `start_windows.bat`. If Windows shows a blue warning, choose *More info*, then *Run anyway* |
+| **Mac** | Open Terminal, type `bash ` (with the space), drag `start_mac.command` into the window and press Enter |
+| **Linux** | `bash start_mac.command` |
+
+The first start installs everything and takes a few minutes. After that the app opens in seconds. Close the window to stop it.
+
+### The same by hand
+
+<table>
+<tr><th>Windows (PowerShell)</th><th>Mac and Linux (Terminal)</th></tr>
+<tr><td>
+
+```powershell
+git clone https://github.com/huzaifasddiquii/petalprint.git
+cd petalprint
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m streamlit run app.py
+```
+
+</td><td>
+
+```bash
+git clone https://github.com/huzaifasddiquii/petalprint.git
+cd petalprint
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run app.py
+```
+
+</td></tr>
+</table>
+
+The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop it.
+
+<details>
+<summary><b>Something does not work?</b></summary>
+
+| Message | What helps |
+|---|---|
+| `py` or `python3` is not found | Install Python from python.org. On Windows tick *Add python.exe to PATH* in the first window |
+| `Port 8501 is already in use` | Add `--server.port 8600` to the last command |
+| No matching distribution for `onnxruntime` | Your Python is older than 3.10 or newer than 3.13. Install 3.12 and delete the folder `.venv` |
+| The page stays empty | Wait a minute at the first start: the model is being loaded |
+
+</details>
+
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (604 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
 
 ## Results
 
@@ -128,19 +189,6 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 
 Plant names, authors, years and native areas come from the **World Checklist of Vascular Plants** (Royal Botanic Gardens, Kew). The texts were written for this project.
 
-## Run it on your computer
-
-```bash
-git clone https://github.com/huzaifasddiquii/petalprint.git
-cd petalprint
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-Tests: `pip install -r requirements-dev.txt`, then `pytest -q` (604 tests).
-
 ## Put it online (Streamlit Community Cloud)
 
 1. Make a new repository on GitHub and upload everything in this folder. The network is stored in two parts, because GitHub's upload page takes files up to 25 MB. The folders `.streamlit` and `.github` are hidden on a Mac: press Cmd + Shift + . in Finder to see them, they have to be uploaded too.
@@ -161,6 +209,8 @@ The script learns the flower in a few minutes on a normal laptop, checks that th
 ## Project structure
 
 ```
+start_windows.bat       starts the app with one double-click
+start_mac.command       the same for Mac and Linux
 app.py                  the page people see first
 pages/                  flower library, how it was built
 flower_engine.py        the model logic, no Streamlit inside
@@ -171,6 +221,7 @@ data/                   facts of the 267 flowers, Kew facts of the other plants,
 model/                  the network in two parts, the finder, the trained heads
 train/                  photo damage, head training, add_flower.py, photo credits
 notebooks/              check of the first notebook, training step by step
+tools/                  paints the artwork of the app and the banner
 tests/                  data, model and page tests
 ```
 
@@ -186,6 +237,7 @@ tests/                  data, model and page tests
 
 ## Licences and thanks
 
+* The artwork of the app (washes, boughs, petals, flower drawings) is drawn by the code in `tools/` and `glyphs.py`.
 * TinyViT weights: Microsoft, MIT licence. Fonts: Rozha One and Mukta, SIL Open Font License.
 * The photo collections belong to their authors. Only twelve sample photos are included here. Several collections do not state a licence, so ask before using the photos for anything commercial.
 * The photos of the 130 newer flowers were shared on [iNaturalist](https://www.inaturalist.org) under Creative Commons licences, most of them for non-commercial use only. Every photo and its author is listed in [`train/photo_credits.csv`](train/photo_credits.csv). This project is made for learning. Please keep it non-commercial.

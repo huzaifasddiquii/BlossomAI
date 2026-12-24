@@ -18,8 +18,11 @@ from glyphs import glyph, main_colour
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-LIGHT = "--banner:#12352a;--page:#eef5ee;--sheet:#fdfefb;--ink:#14322a;--soft:#4d665b;--line:#c4d8c8;--leaf:#1f6b4a;--leaf-soft:#d9ebdc;--rani:#c9185b;--marigold:#f2a100;--link:#2f3fb0;--track:#d5e4d8;--good:#1c7a48;--bad:#b3261e;--petal-op:.34"
-DARK = "--banner:#1b4f3f;--page:#0f3127;--sheet:#174236;--ink:#f0f7ef;--soft:#b3cfbf;--line:#2f5f4e;--leaf:#5fc08f;--leaf-soft:#1d5142;--rani:#f0508c;--marigold:#ffbe3d;--link:#a9b7ff;--track:#235145;--good:#7fe0a8;--bad:#ff9a8f;--petal-op:.26"
+ART = "--art:url(app/static/art/{0}.webp);--art-tall:url(app/static/art/{0}_tall.webp);--bough:url(app/static/art/bough_{0}.webp);--spray:url(app/static/art/spray_{0}.webp);--petals:url(app/static/art/petals_{0}.webp);"
+LIGHT = ART.format("day") + ("--page:#fffaf9;--sheet:rgba(255,255,255,.84);--ink:#451a2e;--soft:#7c5263;--line:#efd0d7;--leaf:#b23a68;--on-leaf:#ffffff;--leaf-soft:#fbe3e8;--rani:#cf1f63;--marigold:#ef9f1a;"
+                             "--link:#8a2a6b;--track:#f6dce1;--good:#2b7a53;--bad:#b3261e;--title:#7a1642;--lead:#bd2f63;--shade:rgba(120,32,72,.42)")
+DARK = ART.format("night") + ("--page:#0e2a24;--sheet:rgba(24,62,51,.86);--ink:#fdf1f4;--soft:#c6d8ce;--line:#34604f;--leaf:#7fd3a9;--on-leaf:#0c2a22;--leaf-soft:#1f5243;--rani:#dd3a78;--marigold:#ffc65c;"
+                              "--link:#ffb3cc;--track:#27503f;--good:#8fe3b4;--bad:#ff9a8f;--title:#ffe6ee;--lead:#ff9dbd;--shade:rgba(0,0,0,.6)")
 WARN = {1: ("Take care", "#d98a00"), 2: ("Poisonous", "#d2491a"), 3: ("Very poisonous", "#b3121d")}
 USE_NAMES = dict(garden="Garden", cut="Bouquets", medicine="Medicine", food="Food", decor="Decoration", worship="Worship", perfume="Perfume", farm="Farm",
                  dye="Dye", craft="Craft", cosmetic="Skin and hair", oil="Oil", textile="Cloth")
@@ -48,12 +51,21 @@ def frame(title="PetalPrint: name a flower from its photo"):
         ss.setdefault("night", True)
     ss.dark = dark = ss.get("night", False)             # a switch forgets its position on another page, so the choice is kept beside it
     st.html(f"<style>:root{{{DARK if dark else LIGHT}}}{css}</style>")
-    cols = ["#e9629a", "#f6b93b", "#ffffff", "#6f86ee", "#e9629a", "#f6b93b", "#ff9dbf"]
-    spots = [(6, 17, 26, 0), (19, 12, 34, -9), (37, 20, 29, -19), (55, 14, 38, -4), (71, 18, 31, -24), (84, 13, 27, -13), (94, 19, 36, -30)]
-    show(f"<div class='drift{' night' if dark else ''}'>" + "".join(f"<i style='left:{x}%;--s:{s}px;--t:{t}s;--d:{d}s;--c:{c}'></i>" for (x, s, t, d), c in zip(spots, cols)) + "</div>")
+    r = np.random.RandomState(7)
+    fall = ""
+    for i in range(20):                                 # far petals are small and slow, near ones large, soft and only at the edges
+        near = i % 7 == 6
+        x = r.choice([r.uniform(-1, 6), r.uniform(92, 98)]) if near else (i * 37 + 11) % 100
+        size, t = (r.uniform(40, 52), r.uniform(11, 14)) if near else (r.uniform(13, 27), r.uniform(15, 27))
+        fall += (f"<i class='{'near' if near else 'far'}' style='--x:{x:.0f}%;--s:{size:.0f}px;--t:{t:.1f}s;--d:-{r.uniform(0, t):.1f}s;--k:{4 if i % 6 == 2 else r.randint(4)};--o:{.5 if near else r.uniform(.6, .95):.2f};--w:{r.uniform(2, 6):.1f}vw'><b></b></i>")
+    if dark:
+        fall += "".join(f"<u style='--x:{x}%;--t:{t}s;--d:-{d}s'></u>" for x, t, d in ((8, 34, 3), (26, 29, 14), (49, 38, 21), (73, 31, 8), (90, 36, 27)))
+    show(f"<div class='bough'></div><div class='spray'></div><div class='drift'>{fall}</div>")
 
 
-def top_bar():
+def top_bar(here=1):
+    """here = number of the page that is open"""
+    st.html(f"<style>.st-key-topbar > :nth-child({here} of [data-testid='stElementContainer']) a {{ background: var(--leaf-soft) !important; }}</style>")
     with st.container(key="topbar", horizontal=True, vertical_alignment="center", gap="small"):
         st.page_link("app.py", label="Identify")
         st.page_link("pages/library.py", label="Flower library")
@@ -101,7 +113,7 @@ def hero():
     for t, L, W, c, w in ((-54, 134, 27, "pc", .2), (54, 134, 27, "pc", .2), (-29, 146, 30, "pa", .12), (29, 146, 30, "pa", .12), (0, 140, 32, "pc", .04)):
         p += _lp(petal(t, L, W), c, -t * .8, w)
     lotus = ("<svg viewBox='0 0 400 300' role='img' aria-label='A lotus that keeps changing colour'>"
-             "<ellipse class='ripple' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/><ellipse class='ripple two' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/>"
+             "<ellipse class='ripple' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#e59ab2' stroke-width='2'/><ellipse class='ripple two' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#e59ab2' stroke-width='2'/>"
              "<path d='M52,262 a148,20 0 1 0 296,0 a148,20 0 1 0 -296,0Z' fill='#2f7a55'/><path d='M200,262 L70,252 M200,262 L330,252 M200,262 L118,276 M200,262 L282,276 M200,262 L200,281' stroke='#1f5c3f' stroke-width='2'/><g class='sway'>" + p + "</g>"
              + "".join(f"<path class='drop' style='--n:{i};fill:{c}' d='M200,0 C207,11 211,17 211,23 a11,11 0 0 1 -22,0 C189,17 193,11 200,0Z'/><ellipse class='splash' style='--n:{i}' cx='200' cy='112' rx='46' ry='30' fill='none' stroke='{c}' stroke-width='3'/>" for i, c in enumerate(("#f6c22f", "#6a83ec", "#f4f1ea", "#ef86b2"))) + "</svg>")
     show(f"""<div class='hero' style='visibility:hidden'><div>
@@ -115,6 +127,11 @@ def hero():
 def small_hero():
     """the banner once there is a photo: the answer should be visible without scrolling"""
     show("<div class='hero small'><b>PetalPrint</b><p>Names a flower from its shape and pattern, not its colour.</p></div>")
+
+
+def received(name, thumb, w, h):
+    """says clearly that the photo has arrived"""
+    show(f"<div class='got'><img src='{thumb}' alt='Your photo'><div><b>Photo received</b><span>{esc(name)}</span><span>{w} x {h} pixels</span></div></div>")
 
 
 # ------------------------------------------------------------------ waiting
