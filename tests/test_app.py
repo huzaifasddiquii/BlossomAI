@@ -6,6 +6,7 @@ import os
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import flower_engine
 import ui
 from flower_engine import APP_DIR
 from report import build_sheet
@@ -86,3 +87,19 @@ def test_pdf(engine, photo):
     r["cut"] = engine.cut_out(r)
     pdf = build_sheet(engine.flowers[r["flower"]], r)
     assert pdf.startswith(b"%PDF") and len(pdf) > 20_000
+
+
+def test_an_update_from_github_loads_the_model_again(monkeypatch):
+    """New files arrive while the app keeps running: the old model must not stay in memory."""
+    made, real, clock = [], flower_engine.FlowerEngine, os.path.getmtime
+
+    class Counted(real):
+        def __init__(self, *a, **k):
+            made.append(1)
+            super().__init__(*a, **k)
+
+    monkeypatch.setattr(flower_engine, "FlowerEngine", Counted)
+    monkeypatch.setattr(os.path, "getmtime", lambda f: clock(f) + (1000 if str(f).endswith("heads.npz") else 0))
+    at = run()
+    at.run()
+    assert not at.exception and len(made) == 1

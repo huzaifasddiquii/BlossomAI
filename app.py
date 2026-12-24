@@ -27,9 +27,13 @@ SAMPLES = [("lotus.jpg", "A lotus"), ("lotus_yellow.jpg", "The same lotus, paint
            ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower")]
 
 
-@st.cache_resource(show_spinner=False)
-def load_engine():
+@st.cache_resource(show_spinner=False, max_entries=1)
+def load_engine(version):
     return FlowerEngine()
+
+
+# An update from GitHub changes these files while the app keeps running. Then the model must be loaded again.
+VERSION = tuple(os.path.getmtime(os.path.join(APP_DIR, f)) for f in ("flower_engine.py", "model/model_info.json", "model/heads.npz"))
 
 
 @st.cache_data(show_spinner=False)
@@ -51,7 +55,7 @@ def forget_sample():
 ui.top_bar()
 has_photo = bool(ss.sample or ss.get(f"up{ss.up_key}") or ss.get(f"cam{ss.up_key}"))
 (ui.small_hero if has_photo else ui.hero)()
-engine = load_engine()
+engine = load_engine(VERSION)
 flowers, info = engine.flowers, engine.info
 acc = info.get("results", {})
 bits = [f"<b>{len(engine.classes)} flowers</b> learned from photos, <b>{len(engine.extended)} more</b> recognised"]
@@ -94,7 +98,7 @@ if data is None:
 
 # ---------------------------------------------------------------- look at it (only once per photo)
 key = hashlib.md5(data).hexdigest()
-want = (key, ss.get("force") == key, ss.get("pick") if ss.get("pick_for") == key else None)
+want = (key, ss.get("force") == key, ss.get("pick") if ss.get("pick_for") == key else None, VERSION)
 if ss.get("done") != want:
     box = st.empty()
     box.markdown(ui.waiting("Finding the flower and comparing its shape and pattern..."), unsafe_allow_html=True)
