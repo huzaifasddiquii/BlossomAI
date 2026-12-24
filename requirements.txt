@@ -1,0 +1,7 @@
+streamlit>=1.55
+numpy>=2.0
+opencv-python-headless>=4.10
+onnxruntime>=1.20       # runs the model on a normal CPU, no TensorFlow or PyTorch needed
+pillow>=11
+pillow-heif>=0.20       # opens iPhone photos (.heic)
+fpdf2>=2.8              # the PDF sheet

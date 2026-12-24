@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+model/backbone.onnx
+notebooks/flowers_data/
+photos/
+*.bak

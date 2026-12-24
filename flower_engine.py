@@ -1,0 +1,602 @@
+"""
+The brain of the app. No Streamlit in here, so everything can be unit-tested.
+
+photo -> find the flowers -> pick the main one -> name it from its shape and pattern -> explain the answer
+
+One pretrained network (TinyViT-21M, ImageNet-22k) does all the looking. Small heads trained for this project sit on top:
+  species head   which of the trained flowers is it?
+  flower gate    is there a flower at all?
+  finder         where is each flower, and what is its outline?
+  names          the pretrained 22k head, used to name things that are not flowers and the 'extended' flowers
+"""
+import glob
+import io
+import json
+import os
+
+import cv2
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageCms, ImageOps
+
+try:                                    # iPhone photos (.heic) work when this small extra package is installed
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except Exception:
+    pass
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+SIZE = 224
+MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
+STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
+MAX_SIDE = 1400
+
+
+def softmax(z, axis=-1):
+    z = z - z.max(axis=axis, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=axis, keepdims=True)
+
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-np.clip(z, -40, 40)))
+
+
+# ------------------------------------------------------------------ pictures in
+def read_image(data):
+    """bytes -> upright RGB uint8. Raises ValueError with a message people can act on."""
+    try:
+        im = Image.open(io.BytesIO(data))
+        im = ImageOps.exif_transpose(im)
+        if getattr(im, "is_animated", False):
+            im.seek(0)
+        icc = im.info.get("icc_profile")
+        if icc and im.mode in ("RGB", "CMYK"):              # phone cameras often use wider colours than a browser expects
+            try:
+                im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"), outputMode="RGB")
+            except (ImageCms.PyCMSError, OSError, ValueError):
+                pass
+        if im.mode in ("RGBA", "LA", "P"):
+            im = im.convert("RGBA")
+            page = Image.new("RGBA", im.size, (255, 255, 255, 255))
+            im = Image.alpha_composite(page, im)
+        im = im.convert("RGB")
+    except Exception as e:
+        raise ValueError("This file could not be opened as a picture. Please upload a JPG, PNG or WEBP photo.") from e
+    if min(im.size) < 48:
+        raise ValueError("This picture is too small. Please upload one that is at least 48 pixels on each side.")
+    k = MAX_SIDE / max(im.size)
+    if k < 1:
+        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    return np.asarray(im).copy()
+
+
+def letterbox(im, s, fill=114):
+    h, w = im.shape[:2]
+    k = s / max(h, w)
+    nh, nw = max(1, round(h * k)), max(1, round(w * k))
+    q = cv2.resize(im, (nw, nh), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR)
+    y, x = (s - nh) // 2, (s - nw) // 2
+    out = np.full((s, s, 3), fill, np.uint8)
+    out[y:y + nh, x:x + nw] = q
+    return out, (x, y, k)
+
+
+def centre_view(im, s=SIZE, pct=0.95):
+    h, w = im.shape[:2]
+    k = round(s / pct) / min(h, w)
+    im = cv2.resize(im, (max(s, round(w * k)), max(s, round(h * k))), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    h, w = im.shape[:2]
+    y, x = (h - s) // 2, (w - s) // 2
+    return im[y:y + s, x:x + s]
+
+
+def square_crop(im, box, margin=0.12, s=SIZE):
+    """square cut-out around a box; stays inside the photo when it can, mirrors the edge when it cannot"""
+    h, w = im.shape[:2]
+    x0, y0, x1, y1 = box
+    side = max(x1 - x0, y1 - y0) * (1 + 2 * margin)
+    side = max(side, 40)
+    side = min(side, max(h, w))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    if side <= w:
+        cx = min(max(cx, side / 2), w - side / 2)
+    else:
+        cx = w / 2
+    if side <= h:
+        cy = min(max(cy, side / 2), h - side / 2)
+    else:
+        cy = h / 2
+    k = s / side
+    M = np.float32([[k, 0, s / 2 - k * cx], [0, k, s / 2 - k * cy]])
+    if k < 0.6:                                   # shrink in two steps, otherwise fine petals turn into noise
+        im = cv2.GaussianBlur(im, (0, 0), 0.45 / k)
+    out = cv2.warpAffine(im, M, (s, s), flags=cv2.INTER_LINEAR if k < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+    return out, (cx - side / 2, cy - side / 2, side)
+
+
+# ------------------------------------------------------------------ playing with colour
+def shift_hue(im, deg):
+    """turn every colour round the colour wheel"""
+    h = cv2.cvtColor(im, cv2.COLOR_RGB2HSV)
+    lut = ((np.arange(256) + int(deg / 2)) % 180).astype(np.uint8)
+    h[..., 0] = cv2.LUT(h[..., 0], lut)
+    return cv2.cvtColor(h, cv2.COLOR_HSV2RGB)
+
+
+def repaint(im, deg, mask=None, strength=1.0):
+    """give the petals one new colour but keep light and shade. mask = flower outline (0..1); else everything not leaf-green"""
+    h = cv2.cvtColor(im, cv2.COLOR_RGB2HSV)
+    if mask is None:
+        leaf = ((h[..., 0] > 32) & (h[..., 0] < 90) & (h[..., 1] > 45)).astype(np.uint8) * 255
+        mask = 1 - cv2.GaussianBlur(leaf, (0, 0), 2).astype(np.float32) / 255
+    n = h.copy()
+    n[..., 0] = int(deg / 2) % 180
+    n[..., 1] = np.clip(np.maximum(h[..., 1].astype(np.float32), 125), 0, 255).astype(np.uint8)
+    n = cv2.cvtColor(n, cv2.COLOR_HSV2RGB).astype(np.float32)
+    a = np.clip(mask * strength, 0, 1)[..., None]
+    return (im * (1 - a) + n * a).astype(np.uint8)
+
+
+def to_gray(im):
+    return cv2.cvtColor(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
+
+
+COLOURS = {"white": (246, 246, 240), "cream": (243, 230, 190), "yellow": (246, 204, 40), "orange": (240, 130, 30),
+           "red": (205, 30, 45), "pink": (238, 130, 175), "deep pink": (205, 35, 130), "purple": (135, 60, 160),
+           "lilac": (190, 160, 220), "blue": (60, 90, 205), "maroon": (110, 25, 45), "green": (110, 160, 70), "brown": (130, 85, 50)}
+
+
+def name_colours(rgb):
+    """N x 3 uint8 pixels -> colour names (index into COLOURS)"""
+    hsv = cv2.cvtColor(rgb.reshape(-1, 1, 3), cv2.COLOR_RGB2HSV)[:, 0].astype(np.int32)
+    h, s, v = hsv[:, 0] * 2, hsv[:, 1], hsv[:, 2]
+    names = list(COLOURS)
+    out = np.full(len(rgb), -1)
+
+    def put(cond, n):
+        out[(out < 0) & cond] = names.index(n)
+    put(v < 45, "brown")
+    put((s < 42) & (v > 125), "white")
+    put((s < 85) & (h > 25) & (h < 75) & (v > 150), "cream")
+    put((h >= 72) & (h < 170), "green")
+    put((h >= 42) & (h < 72), "yellow")
+    put((h >= 14) & (h < 42) & (v < 135), "brown")
+    put((h >= 14) & (h < 42), "orange")
+    put(((h < 14) | (h >= 340)) & (v < 120), "maroon")
+    put(((h < 14) | (h >= 340)) & (s < 135) & (v > 150), "pink")
+    put((h < 14) | (h >= 345), "red")
+    put((h >= 300) & (s < 130), "pink")
+    put((h >= 300), "deep pink")
+    put((h >= 255) & (h < 300) & (s < 105), "lilac")
+    put((h >= 255) & (h < 300), "purple")
+    put((h >= 170) & (h < 255) & (s < 60), "white")
+    put((h >= 225) & (h < 255) & (s < 120), "lilac")
+    put((h >= 170) & (h < 255), "blue")
+    out[out < 0] = names.index("white")
+    return out
+
+
+def petal_colours(im, mask, top=3):
+    """main colours inside the flower outline -> [(name, share, '#hex')], biggest first. Leaf green is ignored if anything else is there."""
+    k = 160 / max(im.shape[:2])
+    small = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    m = cv2.resize(mask.astype(np.float32), (small.shape[1], small.shape[0]), interpolation=cv2.INTER_AREA) > 0.6
+    px = small[m]
+    if len(px) < 30:
+        return []
+    idx = name_colours(px)
+    names = list(COLOURS)
+    cnt = np.bincount(idx, minlength=len(names)).astype(float)
+    if cnt.sum() - cnt[names.index("green")] - cnt[names.index("brown")] > 0.12 * cnt.sum():
+        cnt[names.index("green")] = cnt[names.index("brown")] = 0
+    share = cnt / cnt.sum()
+    res = []
+    for i in np.argsort(-share)[:top]:
+        if share[i] >= 0.12:
+            c = np.median(px[idx == i], axis=0).astype(int)
+            res.append((names[i], float(share[i]), "#%02x%02x%02x" % tuple(c)))
+    return res
+
+
+def iou(a, b):
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0, x1 - x0) * max(0, y1 - y0)
+    return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-6)
+
+
+def inside(a, b):
+    """share of box a that lies inside box b"""
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    return max(0, x1 - x0) * max(0, y1 - y0) / ((a[2] - a[0]) * (a[3] - a[1]) + 1e-6)
+
+
+def join_parts(path):
+    """The big network is stored in pieces (GitHub's upload page refuses files above 25 MB). Returns the whole file as bytes."""
+    if os.path.exists(path):
+        return path
+    parts = sorted(glob.glob(path + ".part*"))
+    if not parts:
+        raise FileNotFoundError(f"{os.path.basename(path)} is missing from the model folder.")
+    return b"".join(open(p, "rb").read() for p in parts)
+
+
+# ------------------------------------------------------------------ the engine
+class FlowerEngine:
+    def __init__(self, model_dir=None, threads=None):
+        d = model_dir or os.path.join(APP_DIR, "model")
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads or max(1, min(4, os.cpu_count() or 2))
+        so.log_severity_level = 3
+        self.net = ort.InferenceSession(join_parts(os.path.join(d, "backbone.onnx")), so, providers=["CPUExecutionProvider"])
+        self.finder = ort.InferenceSession(os.path.join(d, "finder.onnx"), so, providers=["CPUExecutionProvider"])
+        h = np.load(os.path.join(d, "heads.npz"))
+        self.h = {k: (h[k] if h[k].dtype.kind == "i" else h[k].astype(np.float32)) for k in h.files}
+        self.info = json.load(open(os.path.join(d, "model_info.json"), encoding="utf-8"))
+        self.flowers = {f["id"]: f for f in json.load(open(os.path.join(APP_DIR, "data", "flowers.json"), encoding="utf-8"))}
+        self.classes = self.info["classes"]                # flowers with training photos
+        self.extended = self.info["extended"]              # flowers known only from the pretrained network
+        self.labels = self.info["labels"]                  # everyday words for things that are not flowers
+        self.more = json.load(open(os.path.join(APP_DIR, "data", "more_plants.json"), encoding="utf-8"))   # plants outside the library: names and Kew facts
+        self.t = self.info["thresholds"]
+
+    # -------------------------------------------------- network
+    def run(self, crops, maps=False):
+        """list of 224 x 224 RGB uint8 -> pooled features (and maps)"""
+        x = (np.stack(crops).astype(np.float32) - MEAN) / STD
+        x = x.transpose(0, 3, 1, 2)
+        out = ["pooled", "map7", "map14"] if maps else ["pooled"]
+        res = [[] for _ in out]
+        for i in range(0, len(x), 8):
+            for r, v in zip(res, self.net.run(out, {"images": x[i:i + 8]})):
+                r.append(v)
+        res = [np.concatenate(r) for r in res]
+        return res if maps else res[0]
+
+    def _ln(self, f):
+        mu = f.mean(1, keepdims=True)
+        return (f - mu) / np.sqrt(((f - mu) ** 2).mean(1, keepdims=True) + 1e-5) * self.h["norm_w"] + self.h["norm_b"]
+
+    def embed(self, f):
+        z = self._ln(f)
+        return 12 * z / np.linalg.norm(z, axis=1, keepdims=True)
+
+    def species_logits(self, f):
+        """one score per trained flower: a straight layer plus a small hidden layer"""
+        z, h = self.embed(f), self.h
+        s = z @ h["species_w"].T + h["species_b"]
+        if "species_in" in h:
+            s = s + np.maximum(z @ h["species_in"].T + h["species_in_b"], 0) @ h["species_out"].T
+        return s
+
+    def _pull(self, f, c):
+        """how strongly each of the 576 numbers pulls this photo towards flower c, compared with the average flower"""
+        h = self.h
+        w = h["species_w"][c] - h["species_w"].mean(0)
+        if "species_in" in h:
+            on = (self.embed(f[None])[0] @ h["species_in"].T + h["species_in_b"]) > 0
+            w = w + (on * (h["species_out"][c] - h["species_out"].mean(0))) @ h["species_in"]
+        return w
+
+    def flower_logit(self, f):
+        return self.embed(f) @ self.h["gate_w"] + self.h["gate_b"]
+
+    def general_probs(self, f):
+        """probabilities of the pretrained 22k head for the rows we kept (everyday things, all plants, people)"""
+        z = self._ln(f)
+        return softmax(z @ self.h["names_w"].T + self.h["names_b"])
+
+    # -------------------------------------------------- where are the flowers?
+    def find(self, im):
+        """-> outline (0..1, size of the photo), boxes [(score, x0, y0, x1, y1)], features used for the heatmap"""
+        v, (px, py, k) = letterbox(im, 2 * SIZE)
+        tiles = [v[:SIZE, :SIZE], v[:SIZE, SIZE:], v[SIZE:, :SIZE], v[SIZE:, SIZE:]]
+        views = [centre_view(im), letterbox(im, SIZE)[0]]
+        pooled, m7, m14 = self.run(tiles + views, maps=True)
+        join = lambda a: np.concatenate([np.concatenate([a[0], a[1]], 2), np.concatenate([a[2], a[3]], 2)], 1)
+        big7, big14 = join(m7[:4]), join(m14[:4])
+        mask, heat, size = self.finder.run(None, {"map14": big14[None], "map7": big7[None]})
+        mask, heat, size = sigmoid(mask[0]), sigmoid(heat[0]), size[0]
+        h, w = im.shape[:2]
+        big = cv2.resize(mask, (2 * SIZE, 2 * SIZE), interpolation=cv2.INTER_CUBIC)
+        nh, nw = max(1, round(h * k)), max(1, round(w * k))
+        outline = np.clip(cv2.resize(big[py:py + nh, px:px + nw], (w, h), interpolation=cv2.INTER_LINEAR), 0, 1)
+        return outline, self._boxes(mask, heat, size, (px, py, k), (h, w)), pooled[4:6], big7
+
+    def _boxes(self, mask, heat, size, pad, hw):
+        px, py, k = pad
+        h, w = hw
+        S = 2 * SIZE
+        peak = (cv2.dilate(heat, np.ones((3, 3), np.uint8)) == heat) & (heat > self.t.get("peak", 0.3))
+        cand = []
+        for iy, ix in zip(*np.where(peak)):
+            bw, bh = np.clip(size[:, iy, ix], 0.03, 1.05) * S
+            cx, cy = (ix + 0.5) * 16, (iy + 0.5) * 16
+            cand.append((float(heat[iy, ix]), cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2))
+        solid = (mask > 0.5).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
+        cell = S / mask.shape[0]
+        for i in range(1, n):
+            x, y, bw, bh, area = st[i]
+            if area < 12:
+                continue
+            b = (x * cell, y * cell, (x + bw) * cell, (y + bh) * cell)
+            if not any(iou(c[1:], b) > 0.35 or inside(c[1:], b) > 0.7 for c in cand):
+                cand.append((float(mask[lab == i].mean()) * 0.8, *b))
+        cand.sort(reverse=True)
+        keep = []
+        for c in cand:
+            x0, y0, x1, y1 = [int(np.clip(v / cell, 0, mask.shape[0])) for v in c[1:]]
+            fill = mask[y0:max(y1, y0 + 1), x0:max(x1, x0 + 1)].mean()
+            if fill < 0.22 or any(iou(c[1:], q[1:]) > 0.5 or inside(c[1:], q[1:]) > 0.8 for q in keep):
+                continue
+            keep.append(c)
+        out = []
+        for s, x0, y0, x1, y1 in keep:
+            b = [np.clip((x0 - px) / k, 0, w), np.clip((y0 - py) / k, 0, h), np.clip((x1 - px) / k, 0, w), np.clip((y1 - py) / k, 0, h)]
+            if b[2] - b[0] > 0.03 * w and b[3] - b[1] > 0.03 * h:
+                out.append((s, *map(float, b)))
+        return out
+
+    def _view(self, im, outline, boxes, i, margin):
+        """224 x 224 close-up of flower i. Petals of its neighbours are blurred away, so that they cannot confuse the name."""
+        crop, (gx, gy, side) = square_crop(im, boxes[i][1:], margin)
+        near = [b[1:] for j, b in enumerate(boxes) if j != i and inside(b[1:], boxes[i][1:]) < 0.6 and inside(boxes[i][1:], b[1:]) < 0.6]
+        k = SIZE / side
+        near = [[(b[0] - gx) * k, (b[1] - gy) * k, (b[2] - gx) * k, (b[3] - gy) * k] for b in near]
+        near = [b for b in near if b[2] > 0 and b[3] > 0 and b[0] < SIZE and b[1] < SIZE]
+        if near and self.focus:
+            me = [(v - g) * k for v, g in zip(boxes[i][1:], (gx, gy, gx, gy))]
+            other = np.min([self._reach(b, SIZE, SIZE) for b in near], 0) < self._reach(me, SIZE, SIZE)
+            o = cv2.warpAffine(outline, np.float32([[k, 0, -gx * k], [0, k, -gy * k]]), (SIZE, SIZE), flags=cv2.INTER_LINEAR)
+            away = cv2.dilate((other & (o > 0.35)).astype(np.uint8) * 255, np.ones((7, 7), np.uint8))
+            a = cv2.GaussianBlur(away, (0, 0), 3)[..., None].astype(np.float32) / 255
+            crop = (crop * (1 - a) + cv2.GaussianBlur(crop, (0, 0), 13) * a).astype(np.uint8)
+        return crop, (gx, gy, side)
+
+    # -------------------------------------------------- the whole job
+    focus = True
+
+    def analyse(self, im, force=False, pick=None):
+        """im: RGB uint8. pick = number of the flower to look at when there are several.
+        Returns a dict; 'verdict' is 'flower', 'unsure' or 'not_flower'."""
+        h, w = im.shape[:2]
+        outline, boxes, whole, big7 = self.find(im)
+        boxes = boxes[:6]
+        whole_box = (1.0, 0.0, 0.0, float(w), float(h))
+        crops, geo = [], []
+        for j in range(max(1, len(boxes))):
+            c, g = self._view(im, outline, boxes or [whole_box], j, 0.10)
+            crops.append(c)
+            geo.append(g)
+        f = self.run(crops)
+        gate = sigmoid(self.flower_logit(f))
+        gate_whole = sigmoid(self.flower_logit(whole))
+        P = softmax(self.species_logits(f) / self.t["temperature"])
+        # the main flower: large, near the middle, clearly a flower and clearly recognised
+        score = []
+        for b, g_, p in zip(boxes or [whole_box], gate, P):
+            area = (b[3] - b[1]) * (b[4] - b[2]) / (w * h)
+            dx, dy = ((b[1] + b[3]) / 2 / w - 0.5), ((b[2] + b[4]) / 2 / h - 0.5)
+            score.append(area ** 0.5 * (1 - 0.6 * min(1, (dx * dx + dy * dy) ** 0.5 / 0.7)) * (0.15 + g_) * (0.35 + p.max()) * (0.5 + 0.5 * b[0]))
+        i = int(np.argmax(score)) if pick is None or not 0 <= pick < len(score) else int(pick)
+        box = (boxes or [whole_box])[i][1:]
+        # look at the main flower four times: close, mirrored, with some surroundings, and without colour
+        views = [crops[i], crops[i][:, ::-1].copy(), self._view(im, outline, boxes or [whole_box], i, 0.45)[0], to_gray(crops[i])]
+        fm, m7, _ = self.run(views, maps=True)
+        feats, weight = list(fm[:3]), [1.0, 1.0, 0.7]
+        if len(boxes) <= 1:                       # only one flower: the whole photo is evidence too
+            feats += list(whole)
+            weight += [0.5, 0.5]
+        gray, weight = fm[3:4], np.array(weight, np.float32)
+        feats, share = np.stack(feats), weight / weight.sum()
+        logits, logits_gray = self.species_logits(feats), self.species_logits(gray)[0]
+        colour = (logits * share[:, None]).sum(0)
+        probs = softmax((colour * weight.sum() + 0.4 * logits_gray) / (weight.sum() + 0.4) / self.t["temperature"])
+        p_flower = float(max(sigmoid((self.flower_logit(feats) * share).sum()), 0.98 * gate[i] * (0.5 + 0.5 * gate_whole.max())))
+        general, general_gray = (self.general_probs(feats) * share[:, None]).sum(0), self.general_probs(gray)[0]
+        res = dict(image=im, outline=outline, boxes=[dict(box=b[1:], score=b[0]) for b in (boxes or [whole_box])], found=bool(boxes),
+                   main=i, box=box, crop=crops[i], geo=geo[i], map7=m7[0], pooled=fm[0], big7=big7, p_flower=p_flower, probs=probs, logits=logits[0])
+        for q, g_, p in zip(res["boxes"], gate, P):
+            j = int(p.argmax())
+            q.update(gate=float(g_), flower=self.classes[j], prob=float(p[j]))
+        res["things"] = self._things(self.general_probs(whole).mean(0))
+        res["extended"] = self._extended(general, general_gray, probs)
+        res["other"] = other = self._outside(general, general_gray)
+        order = np.argsort(-probs)
+        res["top"] = [(self.classes[j], float(probs[j])) for j in order[:5]]
+        res["familiar"] = familiar = self._familiar(colour, logits_gray, general, general_gray, float(probs.max()))
+        # a name that is nearly certain may pass a doubtful gate, as long as the picture shows a plant
+        clear = probs.max() >= 0.95 and familiar >= 0.9 and p_flower >= 0.15 and dict(res["things"]).get("a plant", 0) >= 0.6
+        # no outline found, and the picture is clearly about something else: people at a wedding, a bird in a tree
+        thing, share = res["things"][0]
+        about_else = not boxes and thing != "a plant" and share >= 0.5 and p_flower < 0.8
+        if ((p_flower < self.t["flower"] and not clear) or about_else) and not force:
+            res["verdict"] = "not_flower"
+            return res
+        if res["extended"]:
+            fid, p = res["extended"]
+            res.update(verdict="flower", flower=fid, prob=p, source="extended")
+        elif familiar < 0 and other and other["firm"] and other["prob"] >= 0.5 * probs.max():
+            res.update(verdict="flower", flower=None, prob=other["prob"], source="outside")
+        else:
+            known = familiar >= 0 and res["top"][0][1] >= self.t["sure"]
+            res.update(flower=res["top"][0][0], prob=res["top"][0][1], source="trained", verdict="flower" if known else "unsure")
+        res["others"] = self._others(res)
+        res["colours"] = petal_colours(im, self.main_mask(res))
+        return res
+
+    def _others(self, r):
+        """other kinds of flower seen in the same photo"""
+        seen, out = {r["flower"]}, []
+        for j, b in enumerate(r["boxes"]):
+            if j != r["main"] and b["gate"] > 0.6 and b["prob"] > 0.7 and b["flower"] not in seen:
+                seen.add(b["flower"])
+                out.append((b["flower"], b["prob"]))
+        return out
+
+    def _things(self, p, top=3):
+        """best everyday words for what is in the picture"""
+        q = np.zeros(len(self.labels), np.float32)
+        np.add.at(q, self.h["names_label"], p)
+        out = [(self.labels[j], float(q[j])) for j in np.argsort(-q)[:top + 2]]
+        person = [x for x in out if x[0] == "a person" and x[1] > 0.12]             # people first, then what they wear or hold
+        return (person + [x for x in out if x not in person])[:top]
+
+    def _extended(self, p, p_gray, probs):
+        """a flower we have no training photos for, but the pretrained network knows it"""
+        who, n = self.h["names_ext"], len(self.extended)
+        on = who >= 0
+        score, gray = np.bincount(who[on], p[on], n), np.bincount(who[on], p_gray[on], n)
+        j = int(score.argmax())
+        tied = float(p[self.h["names_tied"] == 1].sum())
+        seen = score[j] >= self.t["ext_clear"] or gray[j] >= self.t["ext_gray"]           # paint can fake a cornflower, but not on a grey copy
+        if seen and score[j] >= self.t["ext_min"] and score[j] >= self.t["ext_ratio"] * tied and probs.max() < self.t["ext_max_trained"]:
+            return self.extended[j], float(min(0.95, score[j] / (score[j] + tied + 0.1)))
+        return None
+
+    def _familiar(self, logits, logits_gray, p, p_gray, prob):
+        """Is it really one of the trained flowers? Below 0 = probably not.
+        Two judges must agree: a real lily should also look like some kind of lily to the pretrained network.
+        That is checked on a grey copy, because a painted flower would confuse it."""
+        c, free = int(logits.argmax()), self.h["names_free"] == 1
+        if prob >= self.t["calm"] and p[free].max() < self.t["calm_free"]:
+            return 1.0
+        own = float(p_gray[self.h["names_own"] == c].sum())
+        x = [float(logits[c]), float(logits_gray.max()), np.log(own + 1e-4), -np.log(float(p_gray[free].max()) + 1e-4), float(logits_gray.argmax() == c)]
+        return float(np.dot(x, self.t["familiar"]) + self.t["familiar_b"])
+
+    def _outside(self, p, p_gray):
+        """best name for a plant that is not in the library; 'firm' = good enough to show as the answer"""
+        q = np.where(self.h["names_free"] == 1, p, 0)
+        j = int(q.argmax())
+        v = self.more.get(str(int(self.h["names_row"][j])))
+        if not v:
+            return None
+        firm = bool(q[j] >= self.t["named"] and p_gray[j] >= self.t["named_gray"])
+        return dict(zip(("name", "sci", "named", "family", "native", "kind"), v), prob=float(q[j]), firm=firm)
+
+    # -------------------------------------------------- explain
+    def main_mask(self, r):
+        """outline of the main flower only (0..1, photo size)"""
+        m = r["outline"].copy()
+        h, w = m.shape
+        box = r["box"]
+        x0, y0, x1, y1 = [int(v) for v in box]
+        keep = np.zeros_like(m)
+        dx, dy = int(0.04 * (x1 - x0)) + 1, int(0.04 * (y1 - y0)) + 1
+        keep[max(0, y0 - dy):y1 + dy, max(0, x0 - dx):x1 + dx] = 1
+        # touching neighbours: every pixel belongs to the flower whose centre is closer, measured in flower sizes
+        mine = self._reach(box, h, w)
+        for j, b in enumerate(r["boxes"]):
+            b = b["box"]
+            if j != r["main"] and inside(b, box) < 0.6 and inside(box, b) < 0.6:
+                keep[self._reach(b, h, w) < mine] = 0
+        m *= keep
+        if m.max() < 0.3:
+            m = keep
+        return m
+
+    @staticmethod
+    def _reach(b, h, w):
+        x = (np.arange(w, dtype=np.float32) - (b[0] + b[2]) / 2) / max(1, (b[2] - b[0]) / 2)
+        y = (np.arange(h, dtype=np.float32) - (b[1] + b[3]) / 2) / max(1, (b[3] - b[1]) / 2)
+        return x[None] ** 2 + y[:, None] ** 2
+
+    def _evidence(self, m, x, c):
+        """split the score of flower c over the grid cells of a feature map (576 x n x n)"""
+        w = self._pull(x, c)
+        sd = np.sqrt(((x - x.mean()) ** 2).mean() + 1e-5)
+        z = (m - m.mean(0, keepdims=True)) / sd * self.h["norm_w"][:, None, None]
+        cam = np.maximum(np.tensordot(w, z, 1), 0).astype(np.float32)
+        return cam / (cam.max() + 1e-6)
+
+    def heatmap(self, r, class_id=None):
+        """which parts of the photo pushed the answer (0..1, photo size)"""
+        c = self.classes.index(class_id) if class_id in self.classes else int(np.argmax(r["probs"]))
+        h, w = r["image"].shape[:2]
+        # close look at the main flower, faded out towards the edge of the cut-out
+        gx, gy, side = r["geo"]
+        big = cv2.resize(self._evidence(r["map7"], r["pooled"], c), (SIZE, SIZE), interpolation=cv2.INTER_CUBIC)
+        ramp = np.clip(np.minimum(np.arange(SIZE), np.arange(SIZE)[::-1]) / 26, 0, 1).astype(np.float32)
+        k = side / SIZE
+        near = cv2.warpAffine(big * ramp[:, None] * ramp[None], np.float32([[k, 0, gx], [0, k, gy]]), (w, h), flags=cv2.INTER_LINEAR, borderValue=0)
+        # the whole photo
+        far = self._evidence(r["big7"], r["pooled"], c)
+        far = cv2.resize(far, (2 * SIZE, 2 * SIZE), interpolation=cv2.INTER_CUBIC)
+        k = 2 * SIZE / max(h, w)
+        nh, nw = max(1, round(h * k)), max(1, round(w * k))
+        y, x = (2 * SIZE - nh) // 2, (2 * SIZE - nw) // 2
+        far = cv2.resize(far[y:y + nh, x:x + nw], (w, h), interpolation=cv2.INTER_LINEAR)
+        out = cv2.GaussianBlur(np.maximum(near, 0.6 * far), (0, 0), max(1.0, max(h, w) / 90))
+        return np.clip(out / (out.max() + 1e-6), 0, 1)
+
+    @staticmethod
+    def overlay(im, heat, alpha=0.5):
+        """warm colours where the evidence is"""
+        stops = np.array([[255, 255, 255], [255, 236, 150], [255, 170, 40], [226, 45, 110], [150, 10, 90]], np.float32)
+        x = heat * (len(stops) - 1)
+        i = np.clip(x.astype(int), 0, len(stops) - 2)
+        col = stops[i] + (stops[i + 1] - stops[i]) * (x - i)[..., None]
+        a = np.clip(heat * 1.15, 0, 1)[..., None] * alpha * 1.4
+        a = np.clip(a, 0, 0.92)
+        base = im * (1 - 0.25 * alpha * (1 - heat[..., None]))
+        return np.clip(base * (1 - a) + col * a, 0, 255).astype(np.uint8)
+
+    def predict_crops(self, crops):
+        """names for ready-made 224 crops (used by the colour lab and the shape test)"""
+        f = self.run(crops)
+        p = softmax(self.species_logits(f) / self.t["temperature"])
+        return [(self.classes[int(q.argmax())], float(q.max())) for q in p], p
+
+    def shape_test(self, r):
+        """Same flower, colours destroyed. If the answer stays the same, it was the shape and pattern that decided."""
+        c = r["crop"]
+        tests = [("Black and white", to_gray(c)), ("Painted yellow", repaint(c, 52)), ("Painted blue", repaint(c, 225)),
+                 ("Colours turned", shift_hue(c, 140)), ("Negative", 255 - c), ("Upside down", c[::-1, ::-1].copy())]
+        ans, p = self.predict_crops([t[1] for t in tests])
+        return [dict(name=n, image=i, flower=a, prob=q) for (n, i), (a, q) in zip(tests, ans)]
+
+    # -------------------------------------------------- cut the flower out, like a pressed specimen
+    def cut_out(self, r, size=520):
+        """RGBA picture of the main flower without its background"""
+        im, m = r["image"], self.main_mask(r)
+        h, w = im.shape[:2]
+        x0, y0, x1, y1 = r["box"]
+        mx, my = 0.06 * (x1 - x0), 0.06 * (y1 - y0)
+        x0, y0, x1, y1 = int(max(0, x0 - mx)), int(max(0, y0 - my)), int(min(w, x1 + mx)), int(min(h, y1 + my))
+        c, a = im[y0:y1, x0:x1], m[y0:y1, x0:x1]
+        k = min(1.0, 300 / max(c.shape[:2]))
+        s = cv2.resize(c, (max(2, round(c.shape[1] * k)), max(2, round(c.shape[0] * k))), interpolation=cv2.INTER_AREA)
+        q = cv2.resize(a, (s.shape[1], s.shape[0]), interpolation=cv2.INTER_AREA)
+        g = np.full(q.shape, cv2.GC_PR_BGD, np.uint8)
+        g[q > 0.45] = cv2.GC_PR_FGD
+        g[q > 0.93] = cv2.GC_FGD
+        g[q < 0.06] = cv2.GC_BGD
+        fine = (q > 0.5).astype(np.uint8)
+        if (g == cv2.GC_FGD).sum() > 50 and (g == cv2.GC_BGD).sum() > 50:
+            try:
+                bg, fg = np.zeros((1, 65)), np.zeros((1, 65))
+                cv2.grabCut(cv2.cvtColor(s, cv2.COLOR_RGB2BGR), g, None, bg, fg, 3, cv2.GC_INIT_WITH_MASK)
+                t = ((g == cv2.GC_FGD) | (g == cv2.GC_PR_FGD)).astype(np.uint8)
+                t = cv2.morphologyEx(t, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+                n, lab, st, _ = cv2.connectedComponentsWithStats(t, connectivity=8)
+                if n > 1:                                   # drop crumbs
+                    big = st[1:, 4].max()
+                    t = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 0.08 * big]).astype(np.uint8)
+                both = (t & fine).sum() / max(1, (t | fine).sum())
+                if both > 0.55:
+                    fine = t
+            except cv2.error:
+                pass
+        k2 = size / max(c.shape[:2])
+        c = cv2.resize(c, (max(2, round(c.shape[1] * k2)), max(2, round(c.shape[0] * k2))), interpolation=cv2.INTER_AREA if k2 < 1 else cv2.INTER_CUBIC)
+        alpha = cv2.resize(fine.astype(np.float32), (c.shape[1], c.shape[0]), interpolation=cv2.INTER_CUBIC)
+        alpha = cv2.GaussianBlur(alpha, (0, 0), max(1.2, size / 260))
+        alpha = np.clip((alpha - 0.42) / 0.26, 0, 1)
+        out = np.dstack([c, (alpha * 255).astype(np.uint8)])
+        ys, xs = np.where(alpha > 0.3)                      # trim the empty paper around the flower
+        if len(ys) > 50:
+            p = size // 60
+            out = out[max(0, ys.min() - p):ys.max() + p + 1, max(0, xs.min() - p):xs.max() + p + 1]
+        return out

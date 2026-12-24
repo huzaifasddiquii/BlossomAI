@@ -1,0 +1,301 @@
+"""Everything the pages draw: theme, hero, herbarium sheet, bloom calendar, icons. Pure HTML strings, no model code."""
+import base64
+import html
+import io
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
+
+import numpy as np
+import streamlit as st
+from PIL import Image
+
+from glyphs import glyph, main_colour
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+LIGHT = "--banner:#12352a;--page:#eef5ee;--sheet:#fdfefb;--ink:#14322a;--soft:#4d665b;--line:#c4d8c8;--leaf:#1f6b4a;--leaf-soft:#d9ebdc;--rani:#c9185b;--marigold:#f2a100;--link:#2f3fb0;--track:#d5e4d8;--good:#1c7a48;--bad:#b3261e;--petal-op:.34"
+DARK = "--banner:#1b4f3f;--page:#0f3127;--sheet:#174236;--ink:#f0f7ef;--soft:#b3cfbf;--line:#2f5f4e;--leaf:#5fc08f;--leaf-soft:#1d5142;--rani:#f0508c;--marigold:#ffbe3d;--link:#a9b7ff;--track:#235145;--good:#7fe0a8;--bad:#ff9a8f;--petal-op:.26"
+WARN = {1: ("Take care", "#d98a00"), 2: ("Poisonous", "#d2491a"), 3: ("Very poisonous", "#b3121d")}
+USE_NAMES = dict(garden="Garden", cut="Bouquets", medicine="Medicine", food="Food", decor="Decoration", worship="Worship", perfume="Perfume", farm="Farm",
+                 dye="Dye", craft="Craft", cosmetic="Skin and hair", oil="Oil", textile="Cloth")
+
+
+def esc(s):
+    return html.escape(str(s), quote=False)
+
+
+def show(h):
+    """write HTML; one line, so Markdown never mistakes an indent for a code block"""
+    st.markdown(re.sub(r"\s*\n\s*", "", h), unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ page frame
+def frame(title="PetalPrint: name a flower from its photo"):
+    st.set_page_config(page_title=title, page_icon="🌸", layout="wide", initial_sidebar_state="collapsed")
+    css = open(os.path.join(APP_DIR, "assets", "style.css"), encoding="utf-8").read()
+    if st.query_params.get("dark") == "1":              # links inside the page reload it, so they carry the theme along
+        st.session_state.setdefault("dark", True)
+    dark = st.session_state.get("dark", False)
+    st.markdown(f"<style>:root{{{DARK if dark else LIGHT}}}{css}</style>", unsafe_allow_html=True)
+    cols = ["#e9629a", "#f6b93b", "#ffffff", "#6f86ee", "#e9629a", "#f6b93b", "#ff9dbf"]
+    spots = [(6, 17, 26, 0), (19, 12, 34, -9), (37, 20, 29, -19), (55, 14, 38, -4), (71, 18, 31, -24), (84, 13, 27, -13), (94, 19, 36, -30)]
+    show("<div class='drift'>" + "".join(f"<i style='left:{x}%;--s:{s}px;--t:{t}s;--d:{d}s;--c:{c}'></i>" for (x, s, t, d), c in zip(spots, cols)) + "</div>")
+
+
+def top_bar():
+    with st.container(key="topbar", horizontal=True, vertical_alignment="center", gap="small"):
+        st.page_link("app.py", label="Identify")
+        st.page_link("pages/library.py", label="Flower library")
+        st.page_link("pages/about_ai.py", label="How it was built")
+        st.space("stretch") if hasattr(st, "space") else None
+        st.toggle("Dark", key="dark")
+
+
+def footer():
+    show("<div class='foot'>Names can be wrong. Never eat a plant or use it as medicine because of a photo. "
+         "Plant names, years and native areas were checked with Kew's World Checklist of Vascular Plants.</div>")
+
+
+def b64(img, fmt="PNG", quality=86):
+    """numpy RGB(A) -> data URI"""
+    buf = io.BytesIO()
+    im = Image.fromarray(img)
+    if fmt == "WEBP":
+        im.save(buf, "WEBP", quality=quality)
+    elif fmt == "JPEG":
+        im.convert("RGB").save(buf, "JPEG", quality=quality)
+    else:
+        im.save(buf, "PNG")
+    return f"data:image/{fmt.lower()};base64,{base64.b64encode(buf.getvalue()).decode()}"
+
+
+# ------------------------------------------------------------------ hero
+def _lp(d, cls, shut, w):
+    return f"<path class='{cls} lp' d='{d}' style='--shut:{shut}deg;--w:{w}s' stroke='rgba(90,20,55,.28)' stroke-width='1.4'/>"
+
+
+def hero():
+    def petal(t, L, W):
+        import math
+        a = math.radians(t)
+        bx, by = 200, 236
+        tx, ty = bx + L * math.sin(a), by - L * math.cos(a)
+        nx, ny = math.cos(a) * W, math.sin(a) * W
+        q = .52
+        mx, my = bx + L * q * math.sin(a), by - L * q * math.cos(a)
+        return f"M{bx},{by} C{mx - nx * 1.25:.0f},{my - ny * 1.25 + 14:.0f} {tx - nx * .62:.0f},{ty - ny * .62 + 16:.0f} {tx:.0f},{ty:.0f} C{tx + nx * .62:.0f},{ty + ny * .62 + 16:.0f} {mx + nx * 1.25:.0f},{my + ny * 1.25 + 14:.0f} {bx},{by}Z"
+    p = ""
+    for t, L, W, c, w in ((-82, 170, 26, "pb", .34), (82, 170, 26, "pb", .34), (-62, 188, 30, "pb", .28), (62, 188, 30, "pb", .28), (-42, 200, 33, "pa", .22), (42, 200, 33, "pa", .22), (-21, 210, 35, "pa", .16), (21, 210, 35, "pa", .16), (0, 216, 36, "pc", .1)):
+        p += _lp(petal(t, L, W), c, -t * .8, w)
+    for t, L, W, c, w in ((-54, 134, 27, "pc", .2), (54, 134, 27, "pc", .2), (-29, 146, 30, "pa", .12), (29, 146, 30, "pa", .12), (0, 140, 32, "pc", .04)):
+        p += _lp(petal(t, L, W), c, -t * .8, w)
+    lotus = ("<svg viewBox='0 0 400 300' role='img' aria-label='A lotus that keeps changing colour'>"
+             "<ellipse class='ripple' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/><ellipse class='ripple two' cx='200' cy='262' rx='182' ry='24' fill='none' stroke='#8fc7a6' stroke-width='2'/>"
+             "<path d='M52,262 a148,20 0 1 0 296,0 a148,20 0 1 0 -296,0Z' fill='#2f7a55'/><path d='M200,262 L70,252 M200,262 L330,252 M200,262 L118,276 M200,262 L282,276 M200,262 L200,281' stroke='#1f5c3f' stroke-width='2'/>" + p + "</svg>")
+    show(f"""<div class='hero'><div>
+      <h1>PetalPrint</h1>
+      <p class='lead'>Names a flower from its shape and pattern, not its colour.</p>
+      <p class='sub'>Give it any photo. It finds the flower, tells you what it is, and shows its season, its uses and the story behind its name.</p>
+    </div><div class='hero-demo'>{lotus}<div class='hero-tag'><b>Lotus</b><em>Kamal, <i>Nelumbo nucifera</i></em>
+      <span class='swap'><u>in its usual pink</u><u>painted yellow, still a lotus</u><u>painted blue, still a lotus</u><u>without colour, still a lotus</u></span></div></div></div>""")
+
+
+def small_hero():
+    """the banner once there is a photo: the answer should be visible without scrolling"""
+    show("<div class='hero small'><b>PetalPrint</b><p>Names a flower from its shape and pattern, not its colour.</p></div>")
+
+
+# ------------------------------------------------------------------ waiting
+def waiting(text):
+    petals = "".join(f"<g class='pt' style='--a:{a}deg'><path d='M0,0 C-13,-12 -14,-33 0,-44 C14,-33 13,-12 0,0Z' fill='{c}'/></g>" for a, c in zip(range(0, 360, 45), ["#c9185b", "#e9629a"] * 4))
+    return f"<div class='wait'><svg viewBox='-50 -50 100 100'>{petals}<circle r='8' fill='#f2a100'/></svg><p>{esc(text)}</p></div>"
+
+
+# ------------------------------------------------------------------ the sheet
+def stamp(text, sub, colour):
+    ring = f"M60,60 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0"
+    return (f"<div class='stamp' style='--stamp:{colour}'><svg viewBox='0 0 120 120'><defs><path id='rg' d='{ring}'/></defs>"
+            f"<circle cx='60' cy='60' r='57' fill='none' stroke='{colour}' stroke-width='3.4'/><circle cx='60' cy='60' r='39' fill='none' stroke='{colour}' stroke-width='1.6'/>"
+            f"<text fill='{colour}' font-family='Mukta' font-weight='800' font-size='12.6' letter-spacing='1.2'><textPath href='#rg' startOffset='25%' text-anchor='middle'>{esc(sub)}</textPath></text>"
+            f"<text x='60' y='71' text-anchor='middle' fill='{colour}' font-family='Rozha One' font-size='31'>{esc(text)}</text></svg></div>")
+
+
+def sci_html(f):
+    return f"{esc(f['sci'])}{' species' if f['genus_level'] else ''} <small>{esc(f['authors'])}</small>"
+
+
+def label(f, intro):
+    rows = [("Family", f"{esc(f['family'])} ({esc(f['family_common'].lower())})"), ("Kind of plant", esc(f["kind"])), ("Native to", esc(f["native"])), ("Blooms", esc(f["season"]))]
+    dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
+    return f"<p class='answer'>{intro}</p><h2>{esc(f['name'])}</h2><p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p><dl>{dl}</dl>"
+
+
+def warning(f):
+    if not f["tox"]:
+        return ""
+    t, c = WARN[f["tox"]]
+    return f"<div class='warn-tag' style='--w:{c}'><b>{t}.</b> {esc(f['note'])}</div>"
+
+
+TAPES = "<div class='tape a'></div><div class='tape b'></div><div class='tape c'></div>"
+
+
+def sheet(f, picture, intro, st_text, st_sub, st_col, note="", cut=True):
+    pic = (f"<div class='specimen'><img src='{picture}' alt='The flower from your photo'>" if cut else f"<div class='specimen'><img class='plain-photo' src='{picture}' alt='Your photo'>") + TAPES + "</div>"
+    show(f"<div class='sheet'><div class='press'>{pic}</div>"
+         f"<div class='label'>{stamp(st_text, st_sub, st_col)}{label(f, intro)}{warning(f)}{note}</div></div>")
+
+
+def outside_sheet(p, picture, stamp_text):
+    """a flower that is not in the library: name from general knowledge, facts from Kew"""
+    rows = [("Family", esc(p["family"])), ("Kind of plant", esc(p["kind"])), ("Native to", esc(p["native"])), ("Present name", esc(p["named"]))]
+    dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows if v)
+    show(f"<div class='sheet'><div class='press'><div class='specimen'><img src='{picture}' alt='The flower from your photo'>{TAPES}</div></div>"
+         f"<div class='label'>{stamp(stamp_text, 'FROM OUTSIDE', '#3445b4')}<p class='answer'>Not in the library, but it looks like</p><h2>{esc(p['name'])}</h2><p class='sci'>{esc(p['sci'])}</p><dl>{dl}</dl>"
+         "<div class='ext-note'>The app has no training photos of this one. The name comes from the general knowledge of the pretrained network, so please check it.</div></div></div>")
+
+
+MASS = set("coffee espresso beer drink red wine clothes sunglasses jeans food bread broccoli cauliflower cabbage guacamole honey hay paint pottery furniture machinery baggage perfume sunscreen lotion soup toilet paper cloth concrete dough chocolate sauce mashed potato ice cream plate rack binoculars ammunition".split()) | {"red wine", "ice cream", "toilet paper", "mashed potato", "chocolate sauce", "face powder", "hair spray", "parallel bars", "carbonara"}
+
+
+def scroll_to_answer(key):
+    """move the page to the sheet once per photo (needed on phones, where the samples fill the screen)"""
+    try:
+        st.html(f"<script>/* {key} */ setTimeout(() => document.querySelector('.sheet')?.scrollIntoView({{behavior: 'smooth', block: 'start'}}), 250)</script>", unsafe_allow_javascript=True)
+    except TypeError:                              # older Streamlit: no scrolling, everything else works
+        pass
+
+
+def with_article(w):
+    return w if w in MASS or w.startswith(("a ", "an ")) else ("an " if w[0].lower() in "aeiou" and not w.startswith(("uni", "one")) else "a ") + w
+
+
+def closest(rows, flowers):
+    """library flowers that look most like the photo"""
+    show("<div class='cands'>" + "".join(f"<a href='{library_link(i)}' target='_self'>{glyph(i, 74)}<div><b>{esc(flowers[i]['name'])}</b><span>{esc(second_name(flowers[i]))}<br>{pct(p)} match</span></div></a>" for i, p in rows) + "</div>")
+
+
+def _wiki_page(d):
+    p = next(iter(d["query"]["pages"].values()))
+    return p["extract"].split("\n")[0], "https://en.wikipedia.org/wiki/" + urllib.parse.quote(p["title"].replace(" ", "_"))
+
+
+@st.cache_data(ttl=86400, show_spinner=False, max_entries=300)
+def wiki_summary(title):
+    """A few lines from Wikipedia, fetched live. Two addresses are tried; None when there is no connection or no page."""
+    t = urllib.parse.quote(title.replace("× ", "×").replace(" ", "_"), safe="")
+    routes = [("https://en.wikipedia.org/api/rest_v1/page/summary/" + t, lambda d: (d["extract"], d["content_urls"]["desktop"]["page"])),
+              ("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&titles=" + t, _wiki_page)]
+    for url, read in routes:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "PetalPrint/1.0 (student project; flower identification)"}), timeout=4) as r:
+                text, page = read(json.load(r))
+            if len(text) > 60 and page.startswith("https://en.wikipedia.org/"):
+                return text, page
+        except Exception:
+            continue
+    return None
+
+
+def empty_sheet(picture, title, text, extra=""):
+    show(f"<div class='sheet'><div class='press'><div class='noflower'><div class='empty'><img src='{picture}' alt='Your photo'></div></div></div>"
+         f"<div class='label'>{stamp('None', 'NO FLOWER HERE', '#b3261e')}<p class='answer'>Looked for a flower</p><h2>{esc(title)}</h2><p style='font-size:1.12rem;margin:6px 0 0'>{text}</p>{extra}</div></div>")
+
+
+# ------------------------------------------------------------------ facts
+ICON = {  # simple line drawings on a 40 x 40 grid
+    "garden": "<path d='M20 34V17M20 22c-7 0-10-4-10-9 7 0 10 4 10 9ZM20 18c6 0 10-4 10-10-7 0-10 5-10 10Z'/><path d='M9 34h22'/>",
+    "cut": "<path d='M14 34l3-15M26 34l-3-15M12 24h16'/><circle cx='14' cy='12' r='5'/><circle cx='26' cy='12' r='5'/><circle cx='20' cy='7' r='4'/>",
+    "medicine": "<path d='M11 19h18l-2 9a4 4 0 0 1-4 3h-6a4 4 0 0 1-4-3Z'/><path d='M22 19l8-12M16 35h8'/>",
+    "food": "<path d='M7 20h26a13 13 0 0 1-26 0Z'/><path d='M14 14c0-3 3-3 3-6M22 14c0-3 3-3 3-6M13 35h14'/>",
+    "decor": "<path d='M5 10c9 12 21 12 30 0'/><circle cx='9' cy='15' r='3'/><circle cx='16' cy='19' r='3'/><circle cx='24' cy='19' r='3'/><circle cx='31' cy='15' r='3'/><path d='M20 23v10'/>",
+    "worship": "<path d='M8 24h24c-2 7-7 9-12 9s-10-2-12-9Z'/><path d='M20 21c-4-4-3-8 0-13 3 5 4 9 0 13Z'/>",
+    "perfume": "<rect x='11' y='17' width='18' height='17' rx='4'/><path d='M17 17v-5h6v5M16 8h8M29 8h1M32 5h1M33 10h1'/>",
+    "farm": "<ellipse cx='20' cy='22' rx='7' ry='9'/><path d='M13 20h14M13 25h14M14 15c-7-7-12-2-3 4M26 15c7-7 12-2 3 4M18 13l-2-5M22 13l2-5'/>",
+    "dye": "<path d='M20 6c7 9 10 13 10 18a10 10 0 0 1-20 0c0-5 3-9 10-18Z'/><path d='M15 25a5 5 0 0 0 5 5'/>",
+    "craft": "<path d='M7 18h26l-3 15H10Z'/><path d='M12 18c0-14 16-14 16 0M9 23h22M10 28h20'/>",
+    "cosmetic": "<rect x='13' y='14' width='14' height='20' rx='3'/><path d='M17 14V9h6v5M13 22h14'/>",
+    "oil": "<path d='M16 6h8M18 6v7c-6 3-7 6-7 10v7a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4v-7c0-4-1-7-7-10V6M11 24h18'/>",
+    "textile": "<path d='M8 10h24v20H8ZM8 17h24M8 23h24M16 10v20M24 10v20'/>"}
+
+
+def uses(f):
+    col = "var(--leaf)"
+    show("<div class='uses'>" + "".join(f"<div><svg viewBox='0 0 40 40' fill='none' stroke='{col}' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'>{ICON[k]}</svg><p style='margin:0'><b>{USE_NAMES[k]}</b><span>{esc(t)}</span></p></div>" for k, t in f["uses"]) + "</div>")
+
+
+def accent(f):
+    """the flower's own colour, or rani pink when the petals are too pale to see on paper"""
+    c = main_colour(f["id"])
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return "#e9629a" if min(r, g, b) > 185 else c
+
+
+def calendar(f, now):
+    """a flower with twelve petals, one per month; coloured petals = months in bloom"""
+    c = accent(f)
+    s = ""
+    for i in range(12):
+        on = i + 1 in f["months"]
+        s += (f"<g class='mp' style='--i:{i}' transform='rotate({i * 30})'><path d='M0,-34 C-30,-58 -31,-112 0,-128 C31,-112 30,-58 0,-34Z' fill='{c if on else 'var(--track)'}' stroke='{'var(--ink)' if i + 1 == now else 'none'}' stroke-width='3.4'/></g>")
+    for i in range(12):
+        a = np.radians(i * 30)
+        on = i + 1 in f["months"]
+        s += f"<text x='{93 * np.sin(a):.1f}' y='{-93 * np.cos(a) + 5:.1f}' text-anchor='middle' font-family='Mukta' font-size='15' font-weight='{800 if on else 400}' fill='{'#1b0d16' if on else 'var(--soft)'}'>{MONTHS[i]}</text>"
+    s += "<circle r='25' fill='var(--marigold)'/>"
+    inb = now in f["months"]
+    state = f"It should be in bloom now, in {LONG[now - 1]}." if inb else f"It is not usually in bloom in {LONG[now - 1]}."
+    return (f"<div class='bloom'><svg viewBox='-134 -134 268 268' role='img' aria-label='Months in bloom: {', '.join(MONTHS[m - 1] for m in f['months'])}'>{s}</svg><div><p style='font-size:1.16rem;font-weight:600;margin:0 0 6px'>{esc(f['season'])}</p><p>{state} The outlined petal is this month.</p><p class='soft'>Months can shift with the climate and the variety.</p></div></div>")
+
+
+def about(f, now):
+    facts = "".join(f"<li>{esc(x)}</li>" for x in f["about"])
+    show(f"<div class='pair'><div><h2>What makes it special</h2><ul class='lines' style='--accent:{accent(f)}'>{facts}</ul></div><div><h2>When it blooms</h2>{calendar(f, now)}</div></div>")
+    show("<h2>What it is used for</h2>")
+    uses(f)
+    sym = f"<div><h3>Symbol</h3><p>{esc(f['symbol'])}.</p></div>" if f["symbol"] else ""
+    show(f"""<h2>Its story</h2><div class='story'>
+      <div><h3>Where the name comes from</h3><p>{esc(f['origin'])}</p></div>
+      <div><h3>When it was discovered</h3><p>{esc(f['discovered'])}</p></div>
+      <div><h3>How to recognise it</h3><p>{esc(f['pattern'])}</p></div>
+      <div><h3>Other names</h3><p>{esc(f['also'])}.</p></div>{sym}</div>""")
+
+
+def wiki_url(f):
+    return "https://en.wikipedia.org/wiki/" + f["sci"].replace(" ", "_")
+
+
+def kew_url(f):
+    return "https://powo.science.kew.org/results?q=" + f["sci"].replace("× ", "").replace(" ", "%20")
+
+
+def bars(rows, flowers):
+    """[(id, prob)] -> ranked bars"""
+    h = "<div class='bars'>"
+    for i, (fid, p) in enumerate(rows):
+        f = flowers[fid]
+        h += f"<div class='bar'>{glyph(fid, 34)}<div class='nm{' first' if i == 0 else ''}'>{esc(f['name'])}</div><div class='tr'><div class='fl{' first' if i == 0 else ''}' style='width:{max(.6, 100 * p):.1f}%;animation-delay:{i * .07:.2f}s'></div></div><div class='vl'>{pct(p)}</div></div>"
+    show(h + "</div>")
+
+
+def pct(p):
+    return ">99%" if p > .995 else "<1%" if p < .005 else f"{100 * p:.0f}%"
+
+
+def second_name(f):
+    """the Hindi name in Latin letters; in Devanagari when it is the same word as the English name"""
+    latin, _, rest = f["hindi"].partition(" (")
+    return latin if latin.lower() not in f["name"].lower() or not rest else rest.rstrip(")")
+
+
+def library_link(fid):
+    return f"library?flower={fid}" + ("&dark=1" if st.session_state.get("dark") else "")
+
+
+def shelf(flowers):
+    """grid of drawings that open the library page of each flower"""
+    return "<div class='shelf'>" + "".join(f"<a href='{library_link(f['id'])}' target='_self'>{glyph(f['id'], 104)}<b>{esc(f['name'])}</b><span>{esc(second_name(f))}</span></a>" for f in flowers) + "</div>"

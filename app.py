@@ -1,0 +1,276 @@
+"""
+PetalPrint: names a flower from its shape and pattern, not its colour.
+Run locally with:  streamlit run app.py
+The model logic lives in flower_engine.py, the drawing in ui.py, the PDF in report.py.
+"""
+import datetime
+import hashlib
+import os
+
+import cv2
+import numpy as np
+import streamlit as st
+
+import ui
+from flower_engine import APP_DIR, FlowerEngine, read_image, repaint, shift_hue, to_gray
+from glyphs import glyph
+from report import build_sheet
+
+ui.frame()
+ss = st.session_state
+ss.setdefault("sample", None)
+ss.setdefault("up_key", 0)
+ss.setdefault("pressed", [])                       # what was identified in this visit
+
+SAMPLES = [("lotus.jpg", "A lotus"), ("lotus_yellow.jpg", "The same lotus, painted yellow"), ("hibiscus_upside_down.jpg", "Hibiscus, upside down"),
+           ("sunflower_cut.jpg", "Half a sunflower"), ("krishna_kamal_bw.jpg", "Krishna Kamal, no colour"), ("several_flowers.jpg", "Several flowers together"),
+           ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower")]
+
+
+@st.cache_resource(show_spinner=False)
+def load_engine():
+    return FlowerEngine()
+
+
+@st.cache_data(show_spinner=False)
+def tile(name):
+    im = read_image(open(os.path.join(APP_DIR, "samples", name), "rb").read())
+    k = 300 / min(im.shape[:2])
+    return ui.b64(cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), "JPEG", 80)
+
+
+def pick_sample(name):
+    ss.sample = name
+    ss.up_key += 1                                 # empties the upload box
+
+
+def forget_sample():
+    ss.sample = None
+
+
+ui.top_bar()
+has_photo = bool(ss.sample or ss.get(f"up{ss.up_key}") or ss.get(f"cam{ss.up_key}"))
+(ui.small_hero if has_photo else ui.hero)()
+engine = load_engine()
+flowers, info = engine.flowers, engine.info
+acc = info.get("results", {})
+bits = [f"<b>{len(engine.classes)} flowers</b> learned from photos, <b>{len(engine.extended)} more</b> recognised"]
+if acc:
+    bits += [f"<b>{100 * acc['test']:.1f}%</b> right on {acc['n_test']:,} photos it had never seen", f"<b>{100 * acc['recoloured']:.1f}%</b> right after the colours were changed"]
+if not has_photo:
+    ui.show("<div class='facts'>" + "".join(f"<span>{b}</span>" for b in bits) + "</div>")
+
+# ---------------------------------------------------------------- photo in
+ui.show("<h2>Show it a flower</h2>")
+left, right = st.columns([1, 1.32], gap="large")
+with left:
+    up = st.file_uploader("Your photo (JPG, PNG or WEBP)", type=["jpg", "jpeg", "png", "webp", "bmp", "heic", "heif"], key=f"up{ss.up_key}", on_change=forget_sample)
+    if st.toggle("Use the camera", key=f"cam_on{ss.up_key}"):
+        shot = st.camera_input("Take a photo", key=f"cam{ss.up_key}", on_change=forget_sample, label_visibility="collapsed")
+        up = shot or up
+with right:
+    ui.show("<p style='margin:0 0 6px;font-weight:600'>Or test it with one of these</p>")
+    ui.show("<style>" + "".join(f".st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
+    with st.container(key="samples"):
+        for r in range(2):
+            for c, i in zip(st.columns(4, gap="small"), range(4 * r, 4 * r + 4)):
+                f, name = SAMPLES[i]
+                c.button(name, key=f"s{i}", on_click=pick_sample, args=(f,), type="primary" if ss.sample == f else "secondary", width="stretch")
+
+if ss.sample:
+    data, source = open(os.path.join(APP_DIR, "samples", ss.sample), "rb").read(), dict(SAMPLES)[ss.sample]
+elif up is not None:
+    data, source = up.getvalue(), "your photo"
+else:
+    data = None
+
+if data is None:
+    ui.show("""<h2>Try to fool it</h2><p class='lede'>Most flower apps lean on colour. This one was trained on photos with the colour taken away or changed, so you can test it hard.</p>
+      <ul class='lines' style='--accent:#c9185b'><li>Paint a lotus yellow or turn the photo into a negative. The name should stay the same.</li>
+      <li>Turn the photo upside down, crop half of the flower away, or stand far back.</li><li>Use a photo with several different flowers. It picks the clearest one, and you can switch to the others.</li>
+      <li>Give it a cat, a car or a cup. It should say that there is no flower, and what it sees instead.</li></ul>""")
+    ui.footer()
+    st.stop()
+
+# ---------------------------------------------------------------- look at it (only once per photo)
+key = hashlib.md5(data).hexdigest()
+want = (key, ss.get("force") == key, ss.get("pick") if ss.get("pick_for") == key else None)
+if ss.get("done") != want:
+    box = st.empty()
+    box.markdown(ui.waiting("Finding the flower and comparing its shape and pattern..."), unsafe_allow_html=True)
+    try:
+        R = engine.analyse(read_image(data), force=want[1], pick=want[2])
+    except ValueError as e:
+        box.empty()
+        st.error(str(e))
+        ui.footer()
+        st.stop()
+    if R["verdict"] != "not_flower":
+        R["cut"] = engine.cut_out(R)
+        R["tests"] = None
+        thumb = cv2.resize(R["cut"], None, fx=170 / max(R["cut"].shape[:2]), fy=170 / max(R["cut"].shape[:2]), interpolation=cv2.INTER_AREA)
+        name = flowers[R["flower"]]["name"] if R["flower"] else R["other"]["name"]
+        ss.pressed = [p for p in ss.pressed if p[0] != (key, name)][-11:] + [((key, name), ui.b64(thumb), name)]
+    box.empty()
+    ss.done, ss.R = want, R
+R = ss.R
+
+# ---------------------------------------------------------------- no flower
+if R["verdict"] == "not_flower":
+    seen, plant = [(n, p) for n, p in R["things"] if n != "a plant"], dict(R["things"]).get("a plant", 0)
+    if plant > 0.45 and (not seen or seen[0][1] < 0.3):
+        p = R["other"]
+        title = "A plant without a flower"
+        text = "The photo shows leaves or a plant, but no open flower. " + (f"The plant looks like <b>{ui.esc(p['name'])}</b>" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + ". " if p and p["prob"] > 0.3 else "") + "Move closer to a bloom and try again."
+    elif seen and seen[0][1] > 0.06:
+        w = seen[0][0]
+        more = [ui.with_article(n) for n, p in seen[1:] if p > 0.08]
+        title = w.removeprefix("a ").capitalize()
+        text = f"This is not a photo of a flower. It looks like <b>{ui.esc(ui.with_article(w))}</b>" + (f", with {ui.esc(' and '.join(more))}" if w == "a person" and more else f", or perhaps {ui.esc(' or '.join(more))}" if more else "") + ". Please upload a photo with a flower in it."
+    else:
+        title, text = "Something else", "There is no flower in this picture. Please upload a photo with a flower in it."
+    side = min(R["image"].shape[:2])
+    h, w = R["image"].shape[:2]
+    ui.empty_sheet(ui.b64(cv2.resize(R["image"][(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2], (500, 500), interpolation=cv2.INTER_AREA), "JPEG"), title, text)
+
+    ui.scroll_to_answer(want)
+
+    def look_anyway():
+        ss.force = key
+    st.button("There is a flower, look again", on_click=look_anyway)
+    ui.footer()
+    st.stop()
+
+
+
+def other_flowers():
+    """more than one kind of flower in the photo: let the visitor switch"""
+    now = flowers[R["flower"]]["name"] if R["flower"] else R["other"]["name"]
+    kinds = {now: R["main"]}
+    for j, b in enumerate(R["boxes"]):
+        if j != R["main"] and b["gate"] > 0.5 and b["prob"] > 0.5:
+            kinds.setdefault(flowers[b["flower"]]["name"], j)
+    if len(kinds) < 2:
+        return
+    ui.show(f"<h3>{len(kinds)} kinds of flower in this photo</h3><p>The clearest one was chosen. Pick another to press it instead.</p>")
+
+    def switch():
+        if ss.other is not None:
+            ss.pick, ss.pick_for = kinds[ss.other], key
+    ss.other = now
+    st.pills("Flowers found", list(kinds), key="other", on_change=switch, label_visibility="collapsed")
+
+
+# ---------------------------------------------------------------- a flower from outside the library
+if R["source"] == "outside":
+    p = R["other"]
+    ui.outside_sheet(p, ui.b64(R["cut"], "WEBP", 90), ui.pct(p["prob"]).replace(">", ""))
+    ui.scroll_to_answer(want)
+    other_flowers()
+    b1, b2, _ = st.columns([1, 1.2, 1.4])
+    b1.link_button("Read on Wikipedia", ui.wiki_url(p) if p["sci"] else ui.wiki_url(dict(sci=p["name"])), width="stretch")
+    b2.link_button("Check with Kew Gardens", ui.kew_url(p) if p["sci"] else ui.kew_url(dict(sci=p["name"])), width="stretch")
+    w = ui.wiki_summary(p["sci"] or p["name"])
+    if w:
+        ui.show(f"<h2>What Wikipedia says</h2><p class='lede' style='color:var(--ink)'>{ui.esc(w[0])}</p><p class='soft'>Text from <a href='{w[1]}' target='_blank'>Wikipedia</a>, licence CC BY-SA 4.0.</p>")
+    ui.show("<h2>The closest flowers in the library</h2>")
+    ui.closest(R["top"][:3], flowers)
+    ui.footer()
+    st.stop()
+
+# ---------------------------------------------------------------- the herbarium sheet
+f = flowers[R["flower"]]
+sure, ext = R["verdict"] == "flower", R["source"] == "extended"
+note = ""
+if ext:
+    note = "<div class='ext-note'>This flower is on the extended list. The app knows it from general knowledge, not from training photos, so please check the name.</div>"
+elif not sure:
+    p = R["other"]
+    note = "<div class='warn-tag' style='--w:#d98a00'><b>Not certain.</b> This may be a flower that the app never learned." + (f" It could also be {ui.esc(p['name'])}" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + "." if p and p["prob"] > 0.1 else "") + " A closer, sharper photo helps.</div>"
+ui.sheet(f, ui.b64(R["cut"], "WEBP", 90), "Identified as" if sure else "It could be", ui.pct(R["prob"]).replace(">", ""),
+         "SHAPE MATCH" if sure and not ext else "EXTENDED LIST" if ext else "NOT CERTAIN", "#1f6b4a" if sure and not ext else "#3445b4" if ext else "#c77700", note)
+ui.scroll_to_answer(want)
+
+if not sure and not ext:
+    ui.show("<h2>Compare the closest matches</h2>")
+    ui.closest(R["top"][:3], flowers)
+
+other_flowers()
+
+# colour remark: "a lotus is usually pink or white"
+NEAR = {"white": "white cream", "cream": "cream white yellow", "yellow": "yellow cream orange", "orange": "orange yellow red", "red": "red orange pink", "pink": "pink purple red white", "deep pink": "pink purple red",
+        "purple": "purple pink blue", "lilac": "purple blue pink white", "blue": "blue purple", "maroon": "red purple", "green": "green white yellow cream", "brown": "red orange yellow purple"}
+col, usual = R["colours"], f["usual_colours"]
+if sure and cv2.cvtColor(R["image"][::4, ::4].copy(), cv2.COLOR_RGB2HSV)[..., 1].mean() < 9:
+    ui.show("<div class='verdict'>This photo has no colour at all. The name comes from the shape and pattern alone.</div>")
+elif col and usual and sure and col[0][1] > 0.55 and not set(usual) & set(NEAR[col[0][0]].split()):
+    ui.show(f"<div class='verdict'>The petals in this photo are {col[0][0]}, but this flower is usually {' or '.join(usual[:3]) if len(usual) < 3 else ', '.join(usual[:2]) + ' or ' + usual[2]}. The name comes from the shape, not the colour.</div>")
+
+b1, b2, b3, _ = st.columns([1.35, 1, 1.2, .6])
+b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"petalprint_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
+b2.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
+b3.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
+
+t1, t2, t3 = st.tabs(["About this flower", "How it decided", "Colour test"])
+with t1:
+    ui.about(f, datetime.date.today().month)
+
+with t2:
+    ui.show("<h2>Where it looked</h2>")
+    a, b = st.columns(2, gap="large")
+    v = R["image"].copy()
+    h, w = v.shape[:2]
+    t = max(2, round(max(h, w) / 190))
+    edge = (R["outline"] > 0.5).astype(np.uint8)
+    cs, _h = cv2.findContours(edge, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    v = (v * (0.55 + 0.45 * edge[..., None])).astype(np.uint8)
+    cv2.drawContours(v, cs, -1, (255, 211, 107), t, cv2.LINE_AA)
+    if R["found"]:
+        x0, y0, x1, y1 = [int(q) for q in R["box"]]
+        cv2.rectangle(v, (x0, y0), (x1, y1), (240, 80, 140), t + 1, cv2.LINE_AA)
+    a.image(v, caption="Yellow line: the flower outline it found. Pink box: the flower it named.", width="stretch")
+    if ext:
+        b.info("There is no heatmap for flowers on the extended list, because the app has no training photos of them.")
+    else:
+        b.image(engine.overlay(R["image"], engine.heatmap(R), 0.55), caption=f"The darker the pink, the more that part said \"{f['name']}\".", width="stretch")
+    ui.show("<h2>The closest matches</h2>")
+    ui.bars([(R["flower"], R["prob"])] + [x for x in R["top"] if x[0] != R["flower"]][:4] if ext else R["top"], flowers)
+    second = next((x for x in R["top"] if x[0] != R["flower"]), None)
+    if second:
+        g = flowers[second[0]]
+        ui.show(f"<h2>How to tell it from {ui.esc(g['name'])}</h2><div class='story'><div><h3>{ui.esc(f['name'])}</h3><p>{ui.esc(f['pattern'])}</p></div><div><h3>{ui.esc(g['name'])}</h3><p>{ui.esc(g['pattern'])}</p></div></div>")
+
+with t3:
+    if ext:
+        st.info("The colour test needs a flower that the app learned from photos. This one is on the extended list.")
+    else:
+        if R["tests"] is None:
+            R["tests"] = engine.shape_test(R)
+        same = sum(q["flower"] == R["flower"] for q in R["tests"])
+        ui.show(f"<h2>Same flower, colours destroyed</h2><p class='lede'>The app changed your photo in six ways and asked itself again each time.</p>"
+                "<div class='tests'>" + "".join(f"<figure class='{'same' if q['flower'] == R['flower'] else 'diff'}'><img src='{ui.b64(q['image'], 'JPEG')}' alt='{q['name']}'><figcaption>{q['name']}<b>{ui.esc(flowers[q['flower']]['name'])}</b>{ui.pct(q['prob'])}</figcaption></figure>" for q in R["tests"]) + "</div>"
+                f"<div class='verdict{'' if same >= 5 else ' mixed'}'>{'All six' if same == 6 else f'{same} of 6'} versions gave the same answer. " + ("Shape and pattern decided, not colour." if same >= 5 else "For this photo, colour also played a part.") + "</div>")
+
+        @st.fragment
+        def lab():
+            ui.show("<h2>Change the colours yourself</h2>")
+            a, b, c = st.columns([1, 1, 1], gap="large")
+            with a:
+                hue = st.slider("Paint the petals (colour wheel)", 0, 345, 0, 15, help="0 leaves the petals as they are", key="lab_hue")
+                turn = st.slider("Turn all colours", 0, 345, 0, 15, key="lab_turn")
+                bw, neg, flip = st.toggle("Black and white", key="lab_bw"), st.toggle("Negative", key="lab_neg"), st.toggle("Upside down", key="lab_flip")
+            im = R["crop"]
+            im = repaint(im, hue) if hue else im
+            im = shift_hue(im, turn) if turn else im
+            im = to_gray(im) if bw else im
+            im = 255 - im if neg else im
+            im = im[::-1, ::-1].copy() if flip else im
+            (fid, p), = engine.predict_crops([im])[0]
+            b.image(cv2.resize(im, (448, 448), interpolation=cv2.INTER_CUBIC), width="stretch")
+            with c:
+                ui.show(f"<div class='lab-answer'>{glyph(fid, 110)}<b>{ui.esc(flowers[fid]['name'])}</b><p>{ui.pct(p)} sure</p></div><div class='verdict{'' if fid == R['flower'] else ' mixed'}'>{'Still the same flower.' if fid == R['flower'] else 'This change fooled it.'}</div>")
+        lab()
+
+if len(ss.pressed) > 1:
+    ui.show("<h2>Pressed today</h2><div class='today'>" + "".join(f"<div><img src='{pic}' alt=''>{ui.esc(name)}</div>" for _, pic, name in reversed(ss.pressed)) + "</div>")
+ui.footer()
