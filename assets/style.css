@@ -43,6 +43,7 @@ a { color: var(--link); }
 .st-key-topbar [data-testid="stPageLink"] a[aria-current="page"], .st-key-topbar [data-testid="stPageLink"] a[disabled] { background: var(--leaf-soft); }
 
 /* ---------- hero: the colour changes, the name does not ---------- */
+.hero { visibility: visible !important; }                      /* hidden in the HTML until these styles have arrived */
 .hero { position: relative; display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 12px; background: var(--banner); border-radius: 6px 6px 90px 6px; padding: 44px 40px 40px 52px; overflow: hidden; }
 .hero::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(98deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 46px); }
 .hero > div { position: relative; }
