@@ -59,15 +59,19 @@ def forget_sample():
 
 ui.top_bar()
 has_photo = bool(ss.sample or ss.get(f"up{ss.up_key}") or ss.get(f"cam{ss.up_key}"))
-(ui.small_hero if has_photo else ui.hero)()
+# Banner and facts keep their two places on every run. If one of them came and went, the upload box below would move,
+# and the browser would drop the photo that is just being sent.
+banner, facts = st.empty(), st.empty()
+with banner:
+    (ui.small_hero if has_photo else ui.hero)()
 engine = load_engine(VERSION)
 flowers, info = engine.flowers, engine.info
 acc = info.get("results", {})
 bits = [f"<b>{len(engine.classes)} flowers</b> learned from photos, <b>{len(engine.more):,}</b> more plants by name"]
 if acc:
     bits += [f"<b>{100 * acc['test']:.1f}%</b> right on {acc['n_test']:,} photos it had never seen", f"<b>{100 * acc['recoloured']:.1f}%</b> right after the colours were changed"]
-if not has_photo:
-    ui.show("<div class='facts'>" + "".join(f"<span>{b}</span>" for b in bits) + "</div>")
+with facts:
+    ui.show("" if has_photo else "<div class='facts'>" + "".join(f"<span>{b}</span>" for b in bits) + "</div>")
 
 # ---------------------------------------------------------------- photo in
 ui.show("<h2>Show it a flower</h2>")

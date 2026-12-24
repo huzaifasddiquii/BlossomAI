@@ -139,7 +139,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Tests: `pip install -r requirements-dev.txt`, then `pytest -q` (603 tests).
+Tests: `pip install -r requirements-dev.txt`, then `pytest -q` (604 tests).
 
 ## Put it online (Streamlit Community Cloud)
 

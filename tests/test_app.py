@@ -171,3 +171,15 @@ def test_old_modules_leave_the_memory_after_an_update(monkeypatch):
         monkeypatch.undo()
         sys.modules.update(kept)
         fresh.SEEN = fresh._times()
+
+
+def test_the_upload_box_never_moves():
+    """If the box changed its place when a photo comes or goes, the browser would drop the photo that is just being sent."""
+    def place(at):
+        def holds(node):
+            return getattr(node, "key", None) == "s0" or any(holds(c) for c in getattr(node, "children", {}).values())
+        return [i for i, c in at.main.children.items() if holds(c)]
+    at = run()
+    empty = place(at)
+    at.button(key="s0").click().run()
+    assert not at.exception and len(empty) == 1 and place(at) == empty
