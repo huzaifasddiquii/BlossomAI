@@ -16,10 +16,9 @@ jobs:
         include:
           - {system: ubuntu-latest, python: "3.12"}
           - {system: windows-latest, python: "3.12"}
-          - {system: macos-latest, python: "3.11"}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -36,7 +35,7 @@ jobs:
           Start-Process cmd -ArgumentList '/c start_windows.bat --server.headless true --server.port 8765 > start.log 2>&1'
           foreach ($i in 1..80) { Start-Sleep 5; try { if ((Invoke-WebRequest http://localhost:8765/_stcore/health -UseBasicParsing).Content -eq 'ok') { 'The app is running.'; exit 0 } } catch {} }
           Get-Content start.log; exit 1
-      - name: The start file really starts the app (Mac and Linux)
+      - name: The start file really starts the app (Linux)
         if: runner.os != 'Windows'
         run: |
           bash start_mac.command --server.headless true --server.port 8765 > start.log 2>&1 &

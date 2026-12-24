@@ -56,6 +56,15 @@ def test_library_detail_and_search():
     assert at.info
 
 
+def test_library_loads_the_rest_after_a_click():
+    at = run("pages/library.py")
+    n = len(json.load(open(os.path.join(APP_DIR, "data", "flowers.json"), encoding="utf-8")))
+    cards = lambda: text(at).count("?flower=")
+    assert cards() == 120 and at.button[0].label == f"Show all {n} flowers"
+    at.button[0].click().run()
+    assert cards() == n and not at.button
+
+
 def test_library_shows_only_the_rare_ones():
     at = run("pages/library.py")
     at.selectbox[0].set_value("Rare or unusual").run()
@@ -85,8 +94,9 @@ def test_wikipedia_text(monkeypatch, replies, page):
 
 
 def test_flower_from_outside_the_library(engine):
-    p = next(v for v in engine.more.values() if v[0] == "Chicory")
-    assert p[1] == "Cichorium intybus" and "Linnaeus" in p[2] and p[3].startswith("Asteraceae")
+    p = next(v for v in engine.more.values() if v[0] == "White dead nettle")
+    assert p[1] == "Lamium album" and "Linnaeus" in p[2] and p[3].startswith("Lamiaceae")
+    assert not {v[1] for v in engine.more.values()} & {f["sci"] for f in engine.flowers.values()}, "a flower of the library must not count as an outside plant"
 
 
 def test_pdf(engine, photo):

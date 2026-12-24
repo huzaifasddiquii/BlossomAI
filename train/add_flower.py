@@ -2,9 +2,9 @@
 Teach Petals one more flower, or show it more photos of a flower it already knows.
 
     pip install torch
-    python train/add_flower.py chicory photos/chicory
+    python train/add_flower.py dead_nettle photos/dead_nettle
 
-photos/chicory is a folder with 15 or more photos of that flower. Every fifth photo is kept for testing.
+photos/dead_nettle is a folder with 15 or more photos of that flower. Every fifth photo is kept for testing.
 The new head is saved only when the old flowers are still recognised. The previous files are kept as *.bak.
 A new flower also needs its facts in data/flowers.json; the script adds an empty entry for you to fill in.
 """
@@ -44,7 +44,7 @@ def close_up(engine, im):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("flower", help="short name without spaces, for example chicory")
+    ap.add_argument("flower", help="short name without spaces, for example dead_nettle")
     ap.add_argument("folder", help="folder with photos of this flower")
     ap.add_argument("--views", type=int, default=14, help="spoiled copies per photo (default 14)")
     ap.add_argument("--force", action="store_true", help="save even when the check fails")

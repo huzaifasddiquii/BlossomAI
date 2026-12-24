@@ -48,9 +48,10 @@ ui.show(f"""<h2>How often it is right</h2><div class='nums'>
 <div><b>{pc(P['not_flower'])}</b><span>of photos without a flower were turned away</span></div>
 <div><b>{pc(P['unknown_caught'])}</b><span>of flowers it never learned were noticed as unknown</span></div></div>""")
 ui.show(f"<p class='lede' style='margin-top:1.2rem'>The first {P['split']['old']['flowers']} flowers were tested on {P['split']['old']['n']:,} photos, and {pc(P['split']['old']['acc'])} were right. "
-        f"The {P['split']['new']['flowers']} newer ones, among them the rare flowers, were tested on {P['split']['new']['n']:,} photos that hobby naturalists took outdoors, and {pc(P['split']['new']['acc'])} were right.</p>")
+        f"The {P['split']['new']['flowers']} flowers that came next, among them many rare ones, were tested on {P['split']['new']['n']:,} photos that hobby naturalists took outdoors, and {pc(P['split']['new']['acc'])} were right. "
+        f"For the {P['split']['more']['flowers']} newest ones it was {pc(P['split']['more']['acc'])} of {P['split']['more']['n']:,} such photos. They had only about 21 photos each to learn from.</p>")
 
-ui.show(f"<h2>The damage test</h2><p class='lede'>{P['damage'][0]['n']:,} test photos with a confirmed label, each damaged in eleven ways. The usual training breaks when the colours change. Training with spoiled photos keeps the name.</p>")
+ui.show(f"<h2>The damage test</h2><p class='lede'>{P['damage'][0]['n']:,} test photos with a confirmed label, each damaged in {len(P['damage']) - 1} ways. The usual training breaks when the colours change. Training with spoiled photos keeps the name.</p>")
 LOW = 10 * int(10 * min(min(d["plain"], d["acc"]) for d in P["damage"]))      # the scale starts here, so that the differences can be seen
 at = lambda x: f"{max(0, (100 * x - LOW) / (100 - LOW) * 100):.1f}%"
 rows = ""
@@ -65,7 +66,7 @@ ui.show(f"<div class='damage' style='--step:{1000 / (100 - LOW):.3f}%'><div clas
 W = P["app"]
 paint = (W["yellow"]["right"] * W["yellow"]["n"] + W["blue"]["right"] * W["blue"]["n"]) / (W["yellow"]["n"] + W["blue"]["n"])
 ui.show(f"<p class='lede' style='margin-top:1.6rem'>The chart tests the model alone. The whole app also has to find the flower in the photo first. It gave the right name for {pc(W['photo']['right'])} of normal photos, {pc(paint)} of photos painted yellow or blue, "
-        f"{pc(W['upside_down']['right'])} of upside-down photos, {pc(W['negative']['right'])} of negatives and {pc(W['bad_crop']['right'])} of photos cut down to a third.</p>")
+        f"{pc(W['upside_down']['right'])} of upside-down photos, {pc(W['negative']['right'])} of negatives, {pc(W['black']['right'])} of photos with nearly black petals and {pc(W['bad_crop']['right'])} of photos cut down to a third.</p>")
 
 A = P["audit"]
 ui.show(f"<h2>Where it still goes wrong</h2><p class='lede'>All {sum(A.values())} mistakes in the test were checked by eye. {A['mistake']} are clear mistakes of the model. In {A['label wrong, model right']} photos the label was wrong and the model was right. The others show some other flower or are unclear. The most frequent clear mistakes:</p>")

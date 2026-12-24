@@ -12,7 +12,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%20to%203.13-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED?logo=onnx&logoColor=white)
-![Test accuracy](https://img.shields.io/badge/Test%20accuracy-98.0%25-cf1f63)
+![Test accuracy](https://img.shields.io/badge/Test%20accuracy-96.2%25-cf1f63)
 
 [What it does](#what-it-does) &nbsp; [Run it](#run-it-on-your-computer) &nbsp; [Results](#results) &nbsp; [How it works](#how-it-works) &nbsp; [Data](#data) &nbsp; [Teach it a new flower](#teach-it-a-new-flower)
 
@@ -40,7 +40,7 @@ More things to play with:
 * **Colour test:** paint the petals yourself and watch whether the name stays the same.
 * **Second opinion:** when the model is not certain, the app can ask Pl@ntNet, a free research service (see below).
 
-The library holds 267 flowers: garden flowers, Indian flowers from mogra to palash, and 60 rare or unusual ones such as the bat flower, the jade vine, Rafflesia and the flying duck orchid. For each of them it shows the correct name, Hindi name, scientific name, family, season, what makes it special, uses (perfume, worship, medicine, food ...), where the name comes from, who described it and when, and a warning if it is poisonous.
+The library holds 551 flowers: garden flowers, Indian flowers from mogra to palash, and 119 rare or unusual ones such as the bat flower, the jade vine, Rafflesia and the flying duck orchid. For each of them it shows the correct name, Hindi name, scientific name, family, season, what makes it special, uses (perfume, worship, medicine, food ...), where the name comes from, who described it and when, and a warning if it is poisonous.
 
 <table>
 <tr>
@@ -108,44 +108,46 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (884 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (1737 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
 
 ## Results
 
-Tested on photos that were never used for training. Copies and near copies of the same photo were kept on one side of the split. All 130 mistakes behind the first number were checked by eye: 54 are clear mistakes of the model, in 34 the label is wrong and the model is right, 24 photos show some other flower, and 18 are unclear. The table keeps the stricter number.
+Tested on photos that were never used for training. Copies and near copies of the same photo were kept on one side of the split. All 317 mistakes behind the first number were checked by eye: 242 are clear mistakes of the model, in 42 the label is wrong and the model is right, 17 photos show some other flower, and 16 are unclear. The table keeps the stricter number.
 
 | Test | Photos | Result |
 |---|--:|--:|
-| Unseen photos of the 267 flowers | 6,630 | **98.0%** |
-| ... the 137 flowers of the first version (up to 180 training photos each) | 5,474 | **98.2%** |
-| ... the 130 newer, often rare flowers (about 28 training photos each) | 1,156 | **97.5%** |
-| The right name is among the first three | 6,630 | **99.0%** |
-| Cross-check: seven of the flowers, photographed for a collection that was not used to train them | 350 | **90.9%** |
-| Colours changed (painted yellow, painted blue, all colours turned) | 5,466 | **93.0%** |
-| Several flowers in one picture (home-made scenes): chosen flower named correctly | 200 | **97.0%** |
-| Several flowers in one picture: flowers found | 703 | **96.4%** |
-| Flowers from 40 species it never learned: noticed as unknown | 1,050 | **86.8%** |
-| Pictures without a flower: turned away | 514 | **98.1%** |
+| Unseen photos of the 551 flowers | 8,418 | **96.2%** |
+| ... the 137 flowers of the first version (up to 180 training photos each) | 5,468 | **97.6%** |
+| ... the 130 newer, often rare flowers (about 28 training photos each) | 1,156 | **96.0%** |
+| ... the 284 newest flowers (about 21 training photos each) | 1,794 | **92.1%** |
+| The right name is among the first three | 8,418 | **98.4%** |
+| Cross-check: 20 of the flowers, photographed for a collection that was not used to train them | 765 | **89.7%** |
+| Colours changed (painted yellow, painted blue, all colours turned) | 10,848 | **85.8%** |
+| Several flowers in one picture (home-made scenes): chosen flower named correctly | 200 | **98.0%** |
+| Several flowers in one picture: flowers found | 703 | **96.6%** |
+| Flowers from 25 species it never learned: noticed as unknown | 660 | **77.3%** |
+| Pictures without a flower: turned away | 514 | **97.7%** |
 | Oxford Flowers-102, official test, same recipe with only 10 training photos per flower ([notebook 02](notebooks/02_train_the_flower_head.ipynb)) | 6,149 | **99.6%** |
 
-**Damage test.** The same 1,822 photos, damaged on purpose. "Plain" is the same network trained without spoiled photos.
+**Damage test.** The same 3,616 photos, damaged on purpose. "Plain" is the same network trained without spoiled photos.
 
 | Damage | Plain | Petals |
 |---|--:|--:|
-| Normal photo | 98.0% | **98.5%** |
-| Petals painted yellow | 77.3% | **93.2%** |
-| Petals painted blue | 66.5% | **92.7%** |
-| All colours turned | 74.8% | **93.0%** |
-| Black and white | 76.8% | **92.4%** |
-| Negative | 97.9% | **98.4%** |
-| Upside down | 93.4% | **97.7%** |
-| Turned on its side | 95.4% | **97.2%** |
-| Only a third of the photo left | 96.0% | **97.0%** |
-| Flower small in the frame | 72.4% | **84.5%** |
-| Blurred and heavily compressed | 89.2% | **93.2%** |
-| Very dark | 97.9% | **98.3%** |
+| Normal photo | 94.7% | **94.7%** |
+| Petals painted yellow | 65.6% | **86.2%** |
+| Petals painted blue | 53.9% | **84.9%** |
+| All colours turned | 62.6% | **86.3%** |
+| Black and white | 64.1% | **84.3%** |
+| Negative | 93.9% | **94.4%** |
+| Petals nearly black | 63.3% | **84.3%** |
+| Upside down | 88.2% | **91.6%** |
+| Turned on its side | 89.8% | **92.1%** |
+| Only a third of the photo left | 91.8% | **92.7%** |
+| Flower small in the frame | 57.7% | **70.2%** |
+| Blurred and heavily compressed | 81.0% | **84.6%** |
+| Very dark | 94.4% | **94.3%** |
 
-**The whole app**, from the photo file to the final answer, on 3,032 mixed photos: 97.2% of normal photos, 91.2% of photos painted yellow or blue, 91.8% of black and white ones, 94.4% of upside-down ones, 96.6% of negatives and 94.0% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
+**The whole app**, from the photo file to the final answer, on 7,073 mixed photos: 92.1% of normal photos, 82.2% of photos painted yellow or blue, 82.2% of black and white ones, 87.0% of upside-down ones, 91.0% of negatives, 81.3% of photos with nearly black petals and 88.1% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
 
 ## From the first notebook to this app
 
@@ -163,9 +165,9 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
   ▼
 576 numbers per view
   ├─► flower gate ........ is there a flower at all?
-  ├─► species head ....... which of 267 flowers?          (trained here on 139,144 views)
+  ├─► species head ....... which of 551 flowers?          (trained here on 313,990 views)
   ├─► familiar check ..... does it really belong to the list?
-  └─► general names ...... 3,094 other plants, everyday things
+  └─► general names ...... 2,832 other plants, everyday things
 ```
 
 * **Shape before colour.** Every training photo was also shown repainted, with turned colours, grey, as a negative, rotated, cropped, small in the frame, blurred and compressed.
@@ -174,7 +176,7 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 
 ## Data
 
-52,443 photos of 267 flowers were collected from 16 public collections. A second model and a check by eye looked for wrong labels: 446 were corrected, and 2,384 photos that were doubtful or showed no open flower were kept out of training. The model learned from 21,376 of them, at most 180 per flower so that common flowers do not dominate, and from 6,474 pictures without a flower. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.
+61,736 photos of 551 flowers were collected from 16 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 27,298 of them, at most 180 per flower so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.
 
 | Source | What it added | Photos |
 |---|---|--:|
@@ -193,7 +195,7 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 | [Flowers classification (nickiscool0301)](https://github.com/nickiscool0301/flowersClassification) | baby's breath, and bouquets | 240 |
 | [Flowers Dataset (tomiristapen)](https://github.com/tomiristapen/Flowers-Dataset) | peonies | 182 |
 | [Wild flowers (aquaruiz)](https://github.com/aquaruiz/Flowers-Dataset) | wild flowers; most of them only for testing unknown flowers | 108 |
-| [iNaturalist](https://www.inaturalist.org) | 130 rare, wild and Indian flowers, photographed outdoors by 4,018 people | 5,250 |
+| [iNaturalist](https://www.inaturalist.org) | 414 wild, rare and Indian flowers, photographed outdoors by 9,453 people | 13,743 |
 
 Plant names, authors, years and native areas come from the **World Checklist of Vascular Plants** (Royal Botanic Gardens, Kew). The texts were written for this project.
 
@@ -218,10 +220,10 @@ Collect 15 or more photos in one folder, then:
 
 ```bash
 pip install torch
-python train/add_flower.py chicory photos/chicory
+python train/add_flower.py dead_nettle photos/dead_nettle
 ```
 
-The script learns the flower in a few minutes on a normal laptop, checks that the old flowers are still recognised, and saves only when that check passes. In a trial it learned chicory from 25 photos and then recognised 20 of 20 other chicory photos, while the result for the old flowers stayed almost the same (92.0% instead of 92.2% on spoiled photos).
+The script learns the flower in a few minutes on a normal laptop, checks that the old flowers are still recognised, and saves only when that check passes. In a trial it learned the purple dead-nettle from 25 photos and then recognised all 35 other photos of it, while the result for the old flowers stayed the same (87.2% instead of 87.1% on spoiled photos).
 
 ## Project structure
 
@@ -231,11 +233,11 @@ start_mac.command       the same for Mac and Linux
 app.py                  the page people see first
 pages/                  flower library, how it was built
 flower_engine.py        the model logic, no Streamlit inside
-ui.py  glyphs.py        drawing: sheet, season wheel, 267 flower drawings
+ui.py  glyphs.py        drawing: sheet, season wheel, 551 flower drawings
 report.py  share.py     the PDF sheet and the share card
 second_opinion.py       asks Pl@ntNet, if a key is set
 fresh.py                loads changed files after an update from GitHub
-data/                   facts of the 267 flowers, Kew facts of the other plants, test results
+data/                   facts of the 551 flowers, Kew facts of the other plants, test results
 model/                  the network in two parts, the finder, the trained heads
 train/                  photo damage, head training, add_flower.py, photo credits
 notebooks/              check of the first notebook, training step by step
@@ -245,11 +247,12 @@ tests/                  data, model and page tests
 
 ## Limits
 
-* It learned 267 flowers. About one in 8 flowers from outside that list still gets a wrong name from the library.
-* The 130 newer flowers were learned from about 28 photos each, the older ones from up to 180. So a new flower is a little less safe, above all when its colours were changed: 90% right when painted yellow, against 97% for the older ones.
-* A flower that is small in a wide photo is harder: 84% right instead of 98%. Move closer.
-* Close relatives look alike. The white and the black bat flower, or karvi and neelakurinji, are sometimes taken for each other.
-* Roses, lilies, begonias, pitcher plants and some others are named as a group. The app does not tell one garden rose from another.
+* It learned 551 flowers. About one in 4 flowers from outside that list still gets a wrong name from the library.
+* The 414 newer flowers were learned from 9 to 40 photos each, the older ones from up to 180. So a newer flower is a little less safe, above all when its colours were changed: 80% right when painted yellow, against 95% for the first 137.
+* Nearly black petals hide the pattern. 84% of such photos are still named correctly.
+* A flower that is small in a wide photo is harder: 70% right instead of 95%. Move closer.
+* Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.
+* Roses, lilies, begonias, aloes, some cacti and many orchids are named as a group. The app does not tell one garden rose from another.
 * Poison warnings describe the plant. They do not say anything about the one in your photo.
 * The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself.
 

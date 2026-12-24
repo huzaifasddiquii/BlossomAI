@@ -66,9 +66,17 @@ def keep(f):
     return {"All": True, "No known poison": f["tox"] == 0, "Poisonous": f["tox"] >= 2}[safe]
 
 
-hits = [f for f in F if keep(f)]
+FIRST = 120       # all drawings at once are heavy for a phone, so the rest waits for a click
+hits = sorted((f for f in F if keep(f)), key=lambda f: f["name"])
 if hits:
-    ui.show(f"<p class='soft'>{len(hits)} flower{'s' if len(hits) != 1 else ''}</p>" + ui.shelf(sorted(hits, key=lambda f: f["name"])))
+    everything = st.session_state.get("every_flower") or len(hits) <= FIRST
+    count = f"{len(hits)} flower{'s' if len(hits) != 1 else ''}" + ("" if everything else f", the first {FIRST} from A to Z")
+    ui.show(f"<p class='soft'>{count}</p>" + ui.shelf(hits if everything else hits[:FIRST]))
+    if not everything:
+        _, middle, _ = st.columns([1, 1, 1])
+        if middle.button(f"Show all {len(hits)} flowers", type="primary", width="stretch"):
+            st.session_state["every_flower"] = True
+            st.rerun()
 else:
     st.info("No flower matches these filters. Clear the search or choose another month.")
 ui.footer()
