@@ -117,18 +117,19 @@ R = ss.R
 
 # ---------------------------------------------------------------- no flower
 if R["verdict"] == "not_flower":
-    seen, plant = [(n, p) for n, p in R["things"] if n != "a plant"], dict(R["things"]).get("a plant", 0)
-    if plant > 0.45 and (not seen or seen[0][1] < 0.3):
+    kind, word, second = R["seen"]
+    again = "Please upload a photo with a flower in it."
+    if kind == "plant":
         p = R["other"]
         title = "A plant without a flower"
         text = "The photo shows leaves or a plant, but no open flower. " + (f"The plant looks like <b>{ui.esc(p['name'])}</b>" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + ". " if p and p["prob"] > 0.3 else "") + "Move closer to a bloom and try again."
-    elif seen and seen[0][1] > 0.06:
-        w = seen[0][0]
-        more = [ui.with_article(n) for n, p in seen[1:] if p > 0.08]
-        title = w.removeprefix("a ").capitalize()
-        text = f"This is not a photo of a flower. It looks like <b>{ui.esc(ui.with_article(w))}</b>" + (f", with {ui.esc(' and '.join(more))}" if w == "a person" and more else f", or perhaps {ui.esc(' or '.join(more))}" if more else "") + ". Please upload a photo with a flower in it."
+    elif kind in ("person", "thing"):
+        title = word.removeprefix("a ").capitalize()
+        more = f"{', with' if kind == 'person' else ', or perhaps'} {ui.esc(ui.with_article(second))}" if second else ""
+        text = f"This is not a photo of a flower. It looks like <b>{ui.esc(ui.with_article(word))}</b>{more}. {again}"
     else:
-        title, text = "Something else", "There is no flower in this picture. Please upload a photo with a flower in it."
+        title = "Something else"
+        text = "There is no flower in this picture. " + (f"The best guess is <b>{ui.esc(ui.with_article(word))}</b>, but the app is not sure. " if word else "") + again
     side = min(R["image"].shape[:2])
     h, w = R["image"].shape[:2]
     ui.empty_sheet(ui.b64(cv2.resize(R["image"][(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2], (500, 500), interpolation=cv2.INTER_AREA), "JPEG"), title, text)

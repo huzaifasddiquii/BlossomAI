@@ -4,6 +4,9 @@
 
 **A Streamlit app that recognises a flower from its shape and pattern, not from its colour, and tells its story: season, uses, name and discovery.**
 
+### [Open the app: petalprint.streamlit.app](https://petalprint.streamlit.app)
+
+[![tests](https://github.com/huzaifasddiquii/petalprint/actions/workflows/tests.yml/badge.svg)](https://github.com/huzaifasddiquii/petalprint/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED?logo=onnx&logoColor=white)
@@ -134,7 +137,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Tests: `pip install -r requirements-dev.txt`, then `pytest -q` (371 tests).
+Tests: `pip install -r requirements-dev.txt`, then `pytest -q` (385 tests).
 
 ## Put it online (Streamlit Community Cloud)
 

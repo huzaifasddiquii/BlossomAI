@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from flower_engine import read_image, repaint, shift_hue, to_gray
+from flower_engine import ANIMALS, APES, LOADED, read_image, repaint, shift_hue, to_gray, what_is_it
 
 
 @pytest.mark.parametrize("name, flower", [("lotus.jpg", "lotus"), ("lotus_yellow.jpg", "lotus"), ("hibiscus_upside_down.jpg", "hibiscus"),
@@ -91,3 +91,27 @@ def test_broken_and_tiny_files_give_a_clear_message():
     Image.new("RGB", (20, 20)).save(buf, "PNG")
     with pytest.raises(ValueError, match="too small"):
         read_image(buf.getvalue())
+
+
+# ------------------------------------------------------------ words for pictures without a flower
+@pytest.mark.parametrize("shares, answer", [
+    ({"pizza": .8, "a plant": .07, "a person": .09, "bread": .02}, ("thing", "pizza", None)),                       # no "or perhaps a person"
+    ({"a person": .89, "a plant": .09, "clothes": .01, "hat": .0}, ("person", "a person", None)),
+    ({"a person": .47, "dog": .49, "a plant": .03, "sofa": .0}, ("person", "a person", "dog")),
+    ({"a person": .14, "fish": .51, "a plant": .22, "crab": .02}, ("thing", "fish", None)),
+    ({"a person": .37, "a plant": .48, "dog": .01, "cat": .0}, ("nothing", None, None)),               # it cannot place the picture
+    ({"a person": .34, "a plant": .48, "bird": .04, "fish": .0}, ("maybe", "bird", None)),
+    ({"a plant": .94, "a person": .04, "pot": .02, "vase": .0}, ("plant", "a plant", None)),
+    ({"crayfish": .35, "lobster or shrimp": .3, "a plant": .1, "a person": .05}, ("thing", "crayfish", "lobster or shrimp")),
+    ({"ape": .62, "a person": .32, "a plant": .03, "monkey": .01}, ("nothing", None, None)),           # never call somebody an ape
+    ({"monkey": .93, "a person": .03, "a plant": .03, "ape": .01}, ("thing", "monkey", None)),
+    ({"pig": .2, "a person": .3, "a plant": .3, "cow": .05}, ("nothing", None, None)),
+    ({"gun": .15, "a person": .2, "a plant": .4, "bell tower": .1}, ("nothing", None, None)),           # weapons only when clear
+    ({"gun": .7, "a person": .08, "a plant": .09, "hook": .01}, ("thing", "gun", None)),
+])
+def test_words_for_other_pictures(shares, answer):
+    assert what_is_it(shares) == answer
+
+
+def test_careful_words_exist(engine):
+    assert (APES | ANIMALS | LOADED) <= set(engine.labels)
