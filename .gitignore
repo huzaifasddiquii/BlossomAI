@@ -7,3 +7,4 @@ model/backbone.onnx
 notebooks/flowers_data/
 photos/
 *.bak
+*.whl
