@@ -5,7 +5,7 @@
   <img src="assets/banner_day.svg" width="100%" alt="BlossomAI: names a flower from its shape and pattern, not its colour">
 </picture>
 
-### [Open the app: blossomai.streamlit.app](https://blossomai.streamlit.app)
+### [Open the app: blosomai.streamlit.app](https://blosomai.streamlit.app)
 
 [![tests](https://github.com/huzaifasddiquii/BlossomAI/actions/workflows/tests.yml/badge.svg)](https://github.com/huzaifasddiquii/BlossomAI/actions/workflows/tests.yml)
 ![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-tested-7a1642)
