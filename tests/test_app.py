@@ -28,7 +28,7 @@ def text(at):
 
 def test_start_page():
     at = run()
-    assert not at.exception and "Petals" in text(at)
+    assert not at.exception and "BlossomAI" in text(at)
 
 
 @pytest.mark.parametrize("button, words", [("The same lotus, painted yellow", ["<h2>Sacred Lotus</h2>", "Nelumbo nucifera"]), ("Not a flower", ["NO FLOWER HERE", "This is not a photo of a flower"]),

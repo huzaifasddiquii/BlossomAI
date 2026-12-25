@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner_night.svg">
-  <img src="assets/banner_day.svg" width="100%" alt="Petals: names a flower from its shape and pattern, not its colour">
+  <img src="assets/banner_day.svg" width="100%" alt="BlossomAI: names a flower from its shape and pattern, not its colour">
 </picture>
 
-### [Open the app: petalprint.streamlit.app](https://petalprint.streamlit.app)
+### [Open the app: blossomai.streamlit.app](https://blossomai.streamlit.app)
 
-[![tests](https://github.com/huzaifasddiquii/petalprint/actions/workflows/tests.yml/badge.svg)](https://github.com/huzaifasddiquii/petalprint/actions/workflows/tests.yml)
+[![tests](https://github.com/huzaifasddiquii/BlossomAI/actions/workflows/tests.yml/badge.svg)](https://github.com/huzaifasddiquii/BlossomAI/actions/workflows/tests.yml)
 ![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-tested-7a1642)
 ![Python](https://img.shields.io/badge/Python-3.10%20to%203.13-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
@@ -62,7 +62,7 @@ The library holds 551 flowers: garden flowers, Indian flowers from mogra to pala
 
 ## Run it on your computer
 
-You need **Python 3.10 to 3.13** ([python.org/downloads](https://www.python.org/downloads/)) and about 1 GB of free space. First get the project: press the green **Code** button above, choose **Download ZIP** and unpack it, or use `git clone https://github.com/huzaifasddiquii/petalprint.git`.
+You need **Python 3.10 to 3.13** ([python.org/downloads](https://www.python.org/downloads/)) and about 1 GB of free space. First get the project: press the green **Code** button above, choose **Download ZIP** and unpack it, or use `git clone https://github.com/huzaifasddiquii/BlossomAI.git`.
 
 ### The easy way: one double-click
 
@@ -81,8 +81,8 @@ The first start installs everything and takes a few minutes. After that the app 
 <tr><td>
 
 ```powershell
-git clone https://github.com/huzaifasddiquii/petalprint.git
-cd petalprint
+git clone https://github.com/huzaifasddiquii/BlossomAI.git
+cd BlossomAI
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m streamlit run app.py
@@ -91,8 +91,8 @@ py -m venv .venv
 </td><td>
 
 ```bash
-git clone https://github.com/huzaifasddiquii/petalprint.git
-cd petalprint
+git clone https://github.com/huzaifasddiquii/BlossomAI.git
+cd BlossomAI
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m streamlit run app.py
@@ -144,7 +144,7 @@ Tested on photos that were never used for training. Copies and near copies of th
 
 **Damage test.** The same 3,616 photos, damaged on purpose. "Plain" is the same network trained without spoiled photos.
 
-| Damage | Plain | Petals |
+| Damage | Plain | BlossomAI |
 |---|--:|--:|
 | Normal photo | 94.7% | **94.6%** |
 | Petals painted yellow | 65.6% | **86.0%** |

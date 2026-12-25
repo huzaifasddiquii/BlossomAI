@@ -1,5 +1,5 @@
 """
-Petals: names a flower from its shape and pattern, not its colour.
+BlossomAI: names a flower from its shape and pattern, not its colour.
 Run locally with:  streamlit run app.py
 The model logic lives in flower_engine.py, the drawing in ui.py, the PDF in report.py.
 """
@@ -234,7 +234,7 @@ def every_flower():
 
 def card_button(col, name, second, sci, blooms, story):
     cut, night = R["cut"], bool(ss.get("night"))         # read here: the picture is made later, outside this session
-    col.download_button("Share card", lambda: share_card(name, second, sci, blooms, story, cut, night), file_name="petals_card.png", mime="image/png", width="stretch", on_click="ignore", help="A picture for WhatsApp or Instagram")
+    col.download_button("Share card", lambda: share_card(name, second, sci, blooms, story, cut, night), file_name="blossomai_card.png", mime="image/png", width="stretch", on_click="ignore", help="A picture for WhatsApp or Instagram")
 
 
 ui.scene(R["scene"], len(R["every"]))
@@ -296,7 +296,7 @@ elif usual and sure and odd > 0.4 and odd >= 3 * (sum(c[1] for c in col) - odd):
 
 b1, b4, b2, b3 = st.columns([1.35, .8, 1, 1.2])
 card_button(b4, f["name"], f["hindi"], f["sci"], f"Blooms: {f['season']}", f["about"][0])
-b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"petals_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
+b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"blossomai_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
 b2.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
 b3.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
 

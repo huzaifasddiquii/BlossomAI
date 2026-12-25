@@ -1174,7 +1174,7 @@
   "named": 0.2,
   "named_gray": 0.02
  },
- "note": "TinyViT-21M (ImageNet-22k, frozen) with heads trained for Petals",
+ "note": "TinyViT-21M (ImageNet-22k, frozen) with heads trained for BlossomAI",
  "results": {
   "test": 0.9624613922546923,
   "n_test": 8418,

@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-URL = "https://petalprint.streamlit.app"
+URL = "https://blossomai.streamlit.app"
 W, H = 1080, 1350
 LOOK = {False: dict(art="day_tall.webp", bough="bough_day.webp", title=(122, 22, 66), text=(69, 26, 46), soft=(124, 82, 99), line=(207, 31, 99)),
         True: dict(art="night_tall.webp", bough="bough_night.webp", title=(255, 230, 238), text=(253, 241, 244), soft=(198, 216, 206), line=(255, 157, 189))}
@@ -62,7 +62,7 @@ def share_card(name, second, sci, blooms, story, cut, night=False):
     b = b.resize((620, round(620 * b.height / b.width)), Image.LANCZOS)
     im.paste(b, (W - 620, -18), b)
     d = ImageDraw.Draw(im)
-    d.text((64, 50), "Petals", font=font("RozhaOne-Regular", 52), fill=c["title"])
+    d.text((64, 50), "BlossomAI", font=font("RozhaOne-Regular", 52), fill=c["title"])
 
     # the flower with a soft shadow
     f = Image.fromarray(cut)
@@ -100,7 +100,7 @@ def share_card(name, second, sci, blooms, story, cut, night=False):
     im.paste(card, (W - card.width - 56, H - card.height - 50))
     g = font("Mukta-Regular", 30)
     left = H - 50 - 44
-    d.text((64, left), "Name your own flower: petalprint.streamlit.app", font=font("Mukta-Bold", 30), fill=c["text"])
+    d.text((64, left), "Name your own flower: blossomai.streamlit.app", font=font("Mukta-Bold", 30), fill=c["text"])
     for i, line in enumerate(reversed(wrap(d, blooms, g, W - 360)[:2] if blooms else [])):
         d.text((64, left - 46 * (i + 1)), line, font=g, fill=c["soft"])
     out = io.BytesIO()

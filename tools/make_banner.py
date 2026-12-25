@@ -16,7 +16,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1280, 420
-TITLE, LINE, SMALL = "Petals", "Names a flower from its shape and pattern, not its colour.", "Give it any photo. It tells you the name, the season, the uses and the story."
+TITLE, LINE, SMALL = "BlossomAI", "Names a flower from its shape and pattern, not its colour.", "Give it any photo. It tells you the name, the season, the uses and the story."
 
 
 def font(name, text):
@@ -48,7 +48,7 @@ def banner(tag, title, line, small, tip, heart, vein):
         petals += (f"<g class='f' style='--x:{(i * 59 + 20) % W}px;--t:{t:.1f}s;--d:-{r.uniform(0, t):.1f}s;--w:{r.uniform(20, 60):.0f}px;opacity:{r.uniform(.6, .95):.2f}'>"
                    f"<g class='s'><path transform='scale({s:.2f})' d='M0,0C-4,-2 -13,-9 -10,-18C-9,-23 -4,-26 -1,-24C1,-26 8,-24 10,-17C12,-9 4,-2 0,0Z' fill='url(#p)' stroke='{vein}' stroke-opacity='.35' stroke-width='.6'/></g></g>")
     glow = "" if tag == "day" else "".join(f"<circle class='g' cx='{r.randint(40, W - 40)}' cy='{r.randint(60, H - 30)}' r='2.6' fill='#ffe89a' style='animation-delay:-{r.uniform(0, 4):.1f}s'/>" for _ in range(14))
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Petals. {LINE}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="BlossomAI. {LINE}">
 <style>
 @font-face{{font-family:R;src:url({font('rozha-one-latin-400-normal.woff2', TITLE)})}}
 @font-face{{font-family:M;src:url({font('mukta-latin-600-normal.woff2', LINE)})}}
