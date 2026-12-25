@@ -74,3 +74,9 @@ def test_excel_file_has_links_that_can_be_clicked():
 def test_file_names_say_what_is_inside():
     assert export.file_name("March", "Poisonous", "", "") == "blossomai_march_poisonous"
     assert export.file_name("", "") == "blossomai_all-flowers"
+
+
+def test_an_update_reaches_every_module():
+    import fresh
+    own = {n[:-3] for n in os.listdir(APP_DIR) if n.endswith(".py")} - {"app", "fresh"}
+    assert own == set(fresh.MODULES)

@@ -4,7 +4,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-MODULES = ("ui", "glyphs", "report", "share", "second_opinion", "flower_engine")
+MODULES = ("ui", "glyphs", "report", "share", "export", "second_opinion", "flower_engine")
 
 
 def _times():
