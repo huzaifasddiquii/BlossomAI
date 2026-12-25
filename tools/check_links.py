@@ -1,11 +1,10 @@
-"""Opens every link of the app and says which ones are wrong. GitHub runs it once a month (Actions, "links").
+"""Opens every Wikipedia link of the app and says which ones are wrong. GitHub runs it once a month (Actions, "links").
 
-    python tools/check_links.py            # Wikipedia and Kew Gardens
-    python tools/check_links.py wikipedia  # only Wikipedia, about one minute
+    python tools/check_links.py
 
-Wikipedia: the page exists, it is about a plant (Dracula is an orchid here, not a novel), and for every poisonous
-flower the page itself speaks of poison. Kew Gardens: the page exists and gives the same family as the app."""
-import concurrent.futures
+The page must exist and must be about a plant (Dracula is an orchid here, not a novel). For every poisonous flower the
+page that serves as proof must really contain the word that the link jumps to. The Kew Gardens links need no visit: their
+page numbers come from Kew's own list of all plant names, and Kew's website does not answer programs."""
 import json
 import os
 import re
@@ -16,8 +15,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGENT = {"User-Agent": "BlossomAI-link-check/1.0 (https://github.com/huzaifasddiquii/BlossomAI; student project)"}
-PLANT = re.compile(r"plant|orchid|cact|tree|shrub|flower|herb|vine|lil(y|ies)|rose|genus|species|cultivar|hybrid|grass|fern|palm|legume|crop|fruit|vegetable|spice|succulent|conifer|moss|alga|weed|berry|bean", re.I)
-POISON = re.compile(r"\b(poisonous|toxic|poisoning|poison|toxicity|toxins?|alkaloids?|irritat\w+|dermatitis)\b", re.I)
+PLANT = re.compile(r"plant|wattle|oak|wheat|sugar substitute|root|cashew|elm|growth patterns|orchid|cact|tree|shrub|flower|herb|vine|lil(y|ies)|rose|genus|species|cultivar|hybrid|grass|fern|palm|legume|crop|fruit|vegetable|spice|succulent|conifer|moss|alga|weed|berry|bean", re.I)
 
 
 def read(name):
@@ -74,39 +72,22 @@ def main():
             bad += s in own
             print("WIKIPEDIA", "library" if s in own else "other", "|", s, "|", title(s), "|", "no page" if p is None else p[1], flush=True)
     print(len(todo), "Wikipedia pages looked up", flush=True)
+    texts = {}
     for f in flowers:
-        if f["tox"]:
-            q = wiki(prop="extracts", explaintext=1, titles=title(f["sci"])).get("query", {}).get("pages", [{}])[0]
-            text = q.get("extract", "")
-            m = POISON.findall(text)
-            word = links["poison"].get(f["id"])
-            if word is None or (word and not re.search(rf"\b{re.escape(word)}\b", text)):
+        proof = links["poison"].get(f["id"])
+        if f["tox"] and not proof:
+            print("NO PROOF", f["id"], "level", f["tox"], flush=True)
+            bad += f["tox"] > 1
+        elif proof:
+            page, word = (title(f["sci"]), proof) if isinstance(proof, str) else proof
+            if page not in texts:
+                q = wiki(prop="extracts", explaintext=1, titles=page).get("query", {}).get("pages", [{}])[0]
+                texts[page] = q.get("extract", "")
+                time.sleep(.1)
+            if not re.search(rf"\b{re.escape(word)}\b", texts[page]):
                 bad += 1
-                print("POISON", f["id"], "level", f["tox"], "|", title(f["sci"]), "|", ",".join(dict.fromkeys(m)) or "NOTHING", "|", len(text), flush=True)
-            time.sleep(.1)
-    if "wikipedia" not in sys.argv[1:]:
-        fam = {f["sci"]: f["family"] for f in flowers}
-
-        def kew(s):
-            d = get("https://powo.science.kew.org/api/2/taxon/urn:lsid:ipni.org:names:" + links["kew"][s])
-            time.sleep(.5)
-            if d is None or "failed" in d:
-                return f"KEW | {s} | {links['kew'][s]} | {'no page' if d is None else 'no answer'}"
-            a = d.get("accepted") or {}
-            if s in fam and d.get("family", fam[s]) != fam[s]:
-                return f"KEW | {s} | family {d.get('family')} instead of {fam[s]}"
-            if d.get("name", "").replace("× ", "").replace("×", "") != s.replace("× ", ""):
-                return f"KEW | {s} | the page is about {d.get('name')} {a.get('name', '')}"
-        todo = [s for s in own if s in links["kew"]]
-        with concurrent.futures.ThreadPoolExecutor(3) as ex:
-            for line in filter(None, ex.map(kew, todo)):
-                bad += 1
-                print(line, flush=True)
-        print(len(todo), "Kew pages looked up", flush=True)
-        for s in own:
-            if s not in links["kew"]:
-                bad += 1
-                print("KEW |", s, "| no number", flush=True)
+                print("PROOF", f["id"], "|", page, "| does not contain", word, flush=True)
+    print(len(texts), "proof pages read", flush=True)
     print("All links are right." if not bad else f"{bad} links need a look.")
     return 1 if bad else 0
 

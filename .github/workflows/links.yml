@@ -1,4 +1,4 @@
-# Opens every Wikipedia and Kew Gardens link of the app, once a month and whenever the links change.
+# Opens every Wikipedia link of the app, once a month and whenever the links change.
 name: links
 
 on:
@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "23 4 2 * *"
   push:
-    paths: ["data/links.json", "tools/*.py", ".github/workflows/links.yml"]
+    paths: ["data/links.json", "tools/check_links.py", ".github/workflows/links.yml"]
 
 jobs:
   check:
@@ -17,7 +17,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python tools/_cand.py
-      - run: python tools/check_links.py wikipedia
+      - run: python tools/check_links.py
         env:
           PYTHONUTF8: "1"
