@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "23 4 2 * *"
   push:
-    paths: ["data/links.json", "tools/check_links.py", ".github/workflows/links.yml"]
+    paths: ["data/links.json", "tools/*.py", ".github/workflows/links.yml"]
 
 jobs:
   check:
@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python tools/check_links.py
+      - run: python tools/_cand.py
+      - run: python tools/check_links.py wikipedia
         env:
           PYTHONUTF8: "1"
