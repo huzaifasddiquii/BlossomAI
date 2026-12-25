@@ -31,8 +31,10 @@ def test_start_page():
     assert not at.exception and "Petals" in text(at)
 
 
-@pytest.mark.parametrize("button, words", [("The same lotus, painted yellow", ["<h2>Lotus</h2>", "Nelumbo nucifera"]), ("Not a flower", ["NO FLOWER HERE", "This is not a photo of a flower"]),
+@pytest.mark.parametrize("button, words", [("The same lotus, painted yellow", ["<h2>Sacred Lotus</h2>", "Nelumbo nucifera"]), ("Not a flower", ["NO FLOWER HERE", "This is not a photo of a flower"]),
                                            ("A poisonous one", ["Very poisonous"]), ("Several flowers together", ["kinds of flower in this photo"]),
+                                           ("Which lily is it?", ["<h2>Oriental Lily</h2>", "Which lily is it?"]), ("Real flowers in a vase", ["Flower vase with real flowers"]),
+                                           ("Paper flowers in a vase", ["Handmade flower vase", "made of paper"]), ("Roses made of wool", ["Handmade flowers", "cloth or yarn"]),
                                            ("White bat flower", ["<h2>White Bat Flower</h2>", "Tacca integrifolia", "Rare or unusual"])])
 def test_sample_photos(button, words):
     at = run()
@@ -40,6 +42,13 @@ def test_sample_photos(button, words):
     assert not at.exception
     for w in words:
         assert w in text(at)
+
+
+def test_handmade_flowers_can_still_get_the_closest_name():
+    at = run()
+    next(b for b in at.button if b.label == "Roses made of wool").click().run()
+    next(b for b in at.button if b.label == "Show the closest flower anyway").click().run()
+    assert not at.exception and "This flower is not real" in text(at) and "It could be" in text(at)
 
 
 @pytest.mark.parametrize("page", ["pages/library.py", "pages/about_ai.py"])

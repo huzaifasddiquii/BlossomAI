@@ -16,7 +16,7 @@
 
 [What it does](#what-it-does) &nbsp; [Run it](#run-it-on-your-computer) &nbsp; [Results](#results) &nbsp; [How it works](#how-it-works) &nbsp; [Data](#data) &nbsp; [Teach it a new flower](#teach-it-a-new-flower)
 
-<img src="assets/demo.webp" width="900" alt="A yellow painted lotus is recognised as a lotus, then the colour test, a rare bat flower and a cat">
+<img src="assets/demo.webp" width="900" alt="A lotus painted yellow is recognised as a lotus, then the colour test, a flower vase, paper flowers, a rare bat flower and a cat">
 
 </div>
 
@@ -28,6 +28,9 @@ Upload any photo or use the camera. The app finds the flower, cuts it out, press
 |---|---|
 | A lotus painted **yellow** | Still a lotus. It also remarks that a lotus is usually pink or white |
 | A photo that is **upside down**, badly cropped, blurred or black and white | The same name |
+| A **lily**, an iris, a jasmine ... | The exact kind when the photo shows it: "Oriental Lily", not only "Lily". 206 kinds inside 43 flowers |
+| A **flower vase** | "Flower vase with real flowers", and the name of every flower in it |
+| **Handmade or artificial** flowers | "Handmade flower vase. These are not real flowers. They look like they are made of paper", and which flower they copy |
 | **Several flowers** in one photo | It picks the clearest one and lets you switch to the others |
 | A flower it **never learned** | It says so, and names it from general knowledge when it can |
 | A **cat**, a car, a cup | "This is not a photo of a flower. It looks like a cat." |
@@ -46,6 +49,10 @@ The library holds 551 flowers: garden flowers, Indian flowers from mogra to pala
 <tr>
 <td width="50%"><img src="assets/shot_home.jpg" alt="Start page"><p align="center"><sub>Start page. The lotus keeps changing colour, its label does not</sub></p></td>
 <td width="50%"><img src="assets/shot_dark.jpg" alt="Dark theme"><p align="center"><sub>Dark theme: the garden at night</sub></p></td>
+</tr>
+<tr>
+<td><img src="assets/shot_lily.jpg" alt="An exact name"><p align="center"><sub>Not only "Lily": the exact kind, and the two that come next</sub></p></td>
+<td><img src="assets/shot_vase.jpg" alt="A flower vase"><p align="center"><sub>A flower vase: are the flowers real, and what are they?</sub></p></td>
 </tr>
 <tr>
 <td><img src="assets/shot_decided.jpg" alt="How it decided"><p align="center"><sub>How it decided: outline, chosen flower and heatmap</sub></p></td>
@@ -108,46 +115,52 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (1737 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (1969 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
 
 ## Results
 
-Tested on photos that were never used for training. Copies and near copies of the same photo were kept on one side of the split. All 317 mistakes behind the first number were checked by eye: 242 are clear mistakes of the model, in 42 the label is wrong and the model is right, 17 photos show some other flower, and 16 are unclear. The table keeps the stricter number.
+Tested on photos that were never used for training. Copies and near copies of the same photo were kept on one side of the split. All 316 mistakes behind the first number were checked by eye: 238 are clear mistakes of the model, in 40 the label is wrong and the model is right, 18 photos show some other flower, and 20 are unclear. The table keeps the stricter number.
 
 | Test | Photos | Result |
 |---|--:|--:|
 | Unseen photos of the 551 flowers | 8,418 | **96.2%** |
-| ... the 137 flowers of the first version (up to 180 training photos each) | 5,468 | **97.6%** |
+| ... the 137 flowers of the first version (up to 180 training photos each) | 5,468 | **97.8%** |
 | ... the 130 newer, often rare flowers (about 28 training photos each) | 1,156 | **96.0%** |
-| ... the 284 newest flowers (about 21 training photos each) | 1,794 | **92.1%** |
-| The right name is among the first three | 8,418 | **98.4%** |
-| Cross-check: 20 of the flowers, photographed for a collection that was not used to train them | 765 | **89.7%** |
-| Colours changed (painted yellow, painted blue, all colours turned) | 10,848 | **85.8%** |
+| ... the 284 newest flowers (about 21 training photos each) | 1,794 | **91.7%** |
+| The right name is among the first three | 8,418 | **98.5%** |
+| Cross-check: 20 of the flowers, photographed for a collection that was not used to train them | 765 | **89.3%** |
+| Colours changed (painted yellow, painted blue, all colours turned) | 10,848 | **85.3%** |
 | Several flowers in one picture (home-made scenes): chosen flower named correctly | 200 | **98.0%** |
 | Several flowers in one picture: flowers found | 703 | **96.6%** |
-| Flowers from 25 species it never learned: noticed as unknown | 660 | **77.3%** |
+| Flowers from 25 species it never learned: noticed as unknown | 660 | **80.5%** |
 | Pictures without a flower: turned away | 514 | **97.7%** |
+| Exact kinds (206 kinds inside 43 flowers), when the app names one | 651 | **92.3%** |
+| Handmade flowers of paper, wool, cloth, glass or metal noticed | 266 | **85.0%** |
+| Plastic and silk flowers noticed | 222 | **53.6%** |
+| Growing flowers wrongly called artificial or handmade (lower is better) | 4,061 | **0.4%** |
+| Cut flowers in bouquets and vases wrongly called artificial or handmade (lower is better) | 545 | **8.4%** |
+| Flower vases noticed | 331 | **88.8%** |
 | Oxford Flowers-102, official test, same recipe with only 10 training photos per flower ([notebook 02](notebooks/02_train_the_flower_head.ipynb)) | 6,149 | **99.6%** |
 
 **Damage test.** The same 3,616 photos, damaged on purpose. "Plain" is the same network trained without spoiled photos.
 
 | Damage | Plain | Petals |
 |---|--:|--:|
-| Normal photo | 94.7% | **94.7%** |
-| Petals painted yellow | 65.6% | **86.2%** |
-| Petals painted blue | 53.9% | **84.9%** |
-| All colours turned | 62.6% | **86.3%** |
-| Black and white | 64.1% | **84.3%** |
-| Negative | 93.9% | **94.4%** |
-| Petals nearly black | 63.3% | **84.3%** |
+| Normal photo | 94.7% | **94.6%** |
+| Petals painted yellow | 65.6% | **86.0%** |
+| Petals painted blue | 53.9% | **84.5%** |
+| All colours turned | 62.6% | **85.4%** |
+| Black and white | 64.1% | **83.9%** |
+| Negative | 93.9% | **94.2%** |
+| Petals nearly black | 63.3% | **84.1%** |
 | Upside down | 88.2% | **91.6%** |
-| Turned on its side | 89.8% | **92.1%** |
-| Only a third of the photo left | 91.8% | **92.7%** |
-| Flower small in the frame | 57.7% | **70.2%** |
-| Blurred and heavily compressed | 81.0% | **84.6%** |
-| Very dark | 94.4% | **94.3%** |
+| Turned on its side | 89.8% | **91.8%** |
+| Only a third of the photo left | 91.8% | **92.4%** |
+| Flower small in the frame | 57.7% | **69.6%** |
+| Blurred and heavily compressed | 81.0% | **84.9%** |
+| Very dark | 94.4% | **94.0%** |
 
-**The whole app**, from the photo file to the final answer, on 7,073 mixed photos: 92.1% of normal photos, 82.2% of photos painted yellow or blue, 82.2% of black and white ones, 87.0% of upside-down ones, 91.0% of negatives, 81.3% of photos with nearly black petals and 88.1% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
+**The whole app**, from the photo file to the final answer, on 7,073 mixed photos: 91.8% of normal photos, 81.9% of photos painted yellow or blue, 80.9% of black and white ones, 87.2% of upside-down ones, 91.1% of negatives, 81.3% of photos with nearly black petals and 87.9% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
 
 ## From the first notebook to this app
 
@@ -166,6 +179,8 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 576 numbers per view
   ├─► flower gate ........ is there a flower at all?
   ├─► species head ....... which of 551 flowers?          (trained here on 313,990 views)
+  ├─► exact kind ......... which of 206 kinds, compared only inside the same flower
+  ├─► vase and material .. in a vase? real, plastic, paper, cloth, glass or clay?
   ├─► familiar check ..... does it really belong to the list?
   └─► general names ...... 2,832 other plants, everyday things
 ```
@@ -176,7 +191,7 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 
 ## Data
 
-61,736 photos of 551 flowers were collected from 16 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 27,298 of them, at most 180 per flower so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.
+70,297 photos of 551 flowers were collected from 17 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 30,108 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.
 
 | Source | What it added | Photos |
 |---|---|--:|
@@ -195,7 +210,8 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 | [Flowers classification (nickiscool0301)](https://github.com/nickiscool0301/flowersClassification) | baby's breath, and bouquets | 240 |
 | [Flowers Dataset (tomiristapen)](https://github.com/tomiristapen/Flowers-Dataset) | peonies | 182 |
 | [Wild flowers (aquaruiz)](https://github.com/aquaruiz/Flowers-Dataset) | wild flowers; most of them only for testing unknown flowers | 108 |
-| [iNaturalist](https://www.inaturalist.org) | 414 wild, rare and Indian flowers, photographed outdoors by 9,453 people | 13,743 |
+| [iNaturalist](https://www.inaturalist.org) | 414 wild, rare and Indian flowers, photographed outdoors by 9,453 people, and exact kinds of lilies, irises and others | 16,328 |
+| [Wikimedia Commons](https://commons.wikimedia.org) | exact kinds of garden flowers, flower vases, bouquets, artificial and handmade flowers | 3,631 |
 
 Plant names, authors, years and native areas come from the **World Checklist of Vascular Plants** (Royal Botanic Gardens, Kew). The texts were written for this project.
 
@@ -247,12 +263,13 @@ tests/                  data, model and page tests
 
 ## Limits
 
-* It learned 551 flowers. About one in 4 flowers from outside that list still gets a wrong name from the library.
+* It learned 551 flowers. About one in 5 flowers from outside that list still gets a wrong name from the library.
 * The 414 newer flowers were learned from 9 to 40 photos each, the older ones from up to 180. So a newer flower is a little less safe, above all when its colours were changed: 80% right when painted yellow, against 95% for the first 137.
 * Nearly black petals hide the pattern. 84% of such photos are still named correctly.
 * A flower that is small in a wide photo is harder: 70% right instead of 95%. Move closer.
 * Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.
-* Roses, lilies, begonias, aloes, some cacti and many orchids are named as a group. The app does not tell one garden rose from another.
+* The exact kind is known for 43 flowers only. Roses, orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other.
+* Good silk and plastic flowers look real. 54% of them were noticed, against 85% of flowers made of paper, wool, cloth, glass or metal. And 8% of real cut flowers in bouquets and vases were wrongly called artificial.
 * Poison warnings describe the plant. They do not say anything about the one in your photo.
 * The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself.
 
@@ -260,8 +277,10 @@ tests/                  data, model and page tests
 
 * The artwork of the app (washes, boughs, petals, flower drawings) is drawn by the code in `tools/` and `glyphs.py`.
 * TinyViT weights: Microsoft, MIT licence. Fonts: Rozha One and Mukta, SIL Open Font License.
-* The photo collections belong to their authors. Only twelve sample photos are included here. Several collections do not state a licence, so ask before using the photos for anything commercial.
-* The photos of the 130 newer flowers were shared on [iNaturalist](https://www.inaturalist.org) under Creative Commons licences, most of them for non-commercial use only. Every photo and its author is listed in [`train/photo_credits.csv`](train/photo_credits.csv). This project is made for learning. Please keep it non-commercial.
+* The photo collections belong to their authors. Only 16 sample photos are included here. Several collections do not state a licence, so ask before using the photos for anything commercial.
+* The photos of the 414 newer flowers and of most exact kinds were shared on [iNaturalist](https://www.inaturalist.org) under Creative Commons licences, most of them for non-commercial use only. Every photo and its author is listed in [`train/photo_credits.csv`](train/photo_credits.csv). This project is made for learning. Please keep it non-commercial.
+* Vases, bouquets, artificial flowers and garden forms: photos from [Wikimedia Commons](https://commons.wikimedia.org), each with its author and licence in [`train/photo_credits_commons.csv`](train/photo_credits_commons.csv).
+* Sample photos of vases and the lily: [Stargazer lily](https://commons.wikimedia.org/wiki/File:Lilium_Oriental_hybrid_--_Lilium_orientalis_-_%27Stargazer%27.jpg) by Jim Evans (CC BY-SA 4.0), [peonies in a vase](https://commons.wikimedia.org/wiki/File:Alisa_Anton_2016-06-20_(Unsplash).jpg) by Alisa Anton (CC0), [origami flowers](https://commons.wikimedia.org/wiki/File:Origami(Paper)_flowers.jpg) by Orin Zebest (CC BY 2.0), [woolen flowers](https://commons.wikimedia.org/wiki/File:Woolen_flowers_01.jpg) by The open draft (CC BY-SA 4.0)
 * Sample photos of rare flowers: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, all from iNaturalist, licence CC BY 4.0.
 * Plant names: WCVP, Royal Botanic Gardens, Kew, CC BY. Everyday words: WordNet, Princeton University.
 

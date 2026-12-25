@@ -17,11 +17,12 @@ ui.top_bar(2)
 
 
 @st.cache_data
-def load(version):
-    return json.load(open(os.path.join(ui.APP_DIR, "data", "flowers.json"), encoding="utf-8"))
+def load(name, version):
+    return json.load(open(os.path.join(ui.APP_DIR, "data", name), encoding="utf-8"))
 
 
-F = load(ui.changed("data/flowers.json"))
+F = load("flowers.json", ui.changed("data/flowers.json"))
+KINDS = load("kinds.json", ui.changed("data/kinds.json"))
 now = datetime.date.today().month
 chosen = next((f for f in F if f["id"] == st.query_params.get("flower")), None)
 
@@ -35,6 +36,7 @@ if chosen:
         st.rerun()
     b.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
     c.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
+    ui.all_kinds(f, KINDS)
     ui.about(f, now)
     ui.world_map(f["sci"], ui.accent(f))
     same = [g for g in F if g["family"] == f["family"] and g["id"] != f["id"]][:6]
@@ -55,7 +57,7 @@ safe = d.selectbox("Safety", ["All", "No known poison", "Poisonous"])
 def keep(f):
     if which != "All flowers" and not f.get("rare"):
         return False
-    if q and q not in " ".join([f["name"], f["hindi"], f["also"], f["sci"], f["family"], f["family_common"], " ".join(t for _, t in f["uses"])]).lower():
+    if q and q not in " ".join([f["name"], f["hindi"], f["also"], f["sci"], f["family"], f["family_common"], " ".join(t for _, t in f["uses"])] + [f"{k['name']} {k['local']} {k['sci']}" for k in KINDS if k["parent"] == f["id"]]).lower():
         return False
     if month != "Any month":
         m = now if month.startswith("Now") else ui.LONG.index(month) + 1

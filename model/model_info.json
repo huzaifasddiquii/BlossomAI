@@ -1158,17 +1158,17 @@
   "sure": 0.5,
   "peak": 0.4,
   "familiar": [
-   2.1147293476693823,
-   0.015497951677502442,
-   -0.04125180918363176,
-   -1.3228330957978738,
-   0.20644896273444127,
-   0.27475684500887204,
-   -1.5954310571966026,
-   0.7408259834390087,
-   0.18071412643065352
+   2.4069850299703175,
+   -0.03519539405319782,
+   -0.0028550191164116337,
+   -1.2459384729412157,
+   0.19097001211368272,
+   0.3029581078580521,
+   -2.1412292578503274,
+   0.7204121188288385,
+   0.13947806152133643
   ],
-  "familiar_b": -4.5933303119348015,
+  "familiar_b": -1.7862076201657857,
   "calm": 0.85,
   "calm_free": 0.3,
   "named": 0.2,
@@ -1176,8 +1176,66 @@
  },
  "note": "TinyViT-21M (ImageNet-22k, frozen) with heads trained for Petals",
  "results": {
-  "test": 0.9623425991922072,
+  "test": 0.9624613922546923,
   "n_test": 8418,
-  "recoloured": 0.8582227138643068
+  "recoloured": 0.8528761061946902
+ },
+ "scene": {
+  "holders": [
+   "none",
+   "vase",
+   "empty",
+   "pot"
+  ],
+  "made": [
+   "real",
+   "plastic",
+   "paper",
+   "cloth",
+   "hard",
+   "dried",
+   "picture",
+   "none"
+  ],
+  "crafted": [
+   "plastic",
+   "paper",
+   "cloth",
+   "hard"
+  ],
+  "looks": [
+   1,
+   1,
+   1,
+   0.5
+  ],
+  "vase": 0.5,
+  "empty": 0.6,
+  "sure": 0.55,
+  "maybe": 0.35,
+  "dried": 0.7,
+  "picture": 0.7,
+  "clear": 0.75,
+  "maybe_outside": 0.45,
+  "flowers": 0.2
+ },
+ "exact": {
+  "same": {
+   "tiger_lily": "lily"
+  },
+  "own_sheet": {
+   "lily/tiger": "tiger_lily"
+  },
+  "sure": 0.5,
+  "temperature": 1,
+  "gray": 0.2,
+  "colour_only": [
+   "lotus",
+   "water_lily",
+   "bird_of_paradise",
+   "giant_water_lily",
+   "kachnar",
+   "bleeding_heart_vine"
+  ]
  }
 }
