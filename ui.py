@@ -171,12 +171,17 @@ def exact(f, k, flowers):
             "also": f"A kind of {f['name']}. Names of the whole group: {f['also'].rstrip('.')}", "rare": False}
 
 
+def title(name):
+    """the name in big letters, a size smaller when one word is too long for the line, like Chrysanthemum"""
+    return f"<h2 class='long'>{esc(name)}</h2>" if max(map(len, name.split())) > 9 else f"<h2>{esc(name)}</h2>"
+
+
 def label(f, intro):
     rows = [("Family", f"{esc(f['family'])} ({esc(f['family_common'].lower())})"), ("Kind of plant", esc(f["kind"])), ("Native to", esc(f["native"])), ("Blooms", esc(f["season"]))]
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
     rare = "<p class='rare'>Rare or unusual</p>" if f.get("rare") else ""
     whole = f"<p class='kind-of'>A kind of {esc(in_text(f['part_of']))}</p>" if f.get("part_of") else ""
-    return f"<p class='answer'>{intro}</p><h2>{esc(f['name'])}</h2><p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{whole}{rare}<dl>{dl}</dl>"
+    return f"<p class='answer'>{intro}</p>{title(f['name'])}<p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{whole}{rare}<dl>{dl}</dl>"
 
 
 def warning(f):
@@ -217,7 +222,7 @@ def outside_sheet(p, cut, stamp_text):
     rows = [("Family", esc(p["family"])), ("Kind of plant", esc(p["kind"])), ("Native to", esc(p["native"])), ("Present name", esc(p["named"]))]
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows if v)
     show(f"<div class='sheet show'><div class='press'>{specimen(cut)}</div>"
-         f"<div class='label'>{stamp(stamp_text, 'FROM OUTSIDE', '#3445b4')}<p class='answer'>Not in the library, but it looks like</p><h2>{esc(p['name'])}</h2><p class='sci'>{esc(p['sci'])}</p><dl>{dl}</dl>"
+         f"<div class='label'>{stamp(stamp_text, 'FROM OUTSIDE', '#3445b4')}<p class='answer'>Not in the library, but it looks like</p>{title(p['name'])}<p class='sci'>{esc(p['sci'])}</p><dl>{dl}</dl>"
          "<div class='ext-note'>The app has no training photos of this one. The name comes from the general knowledge of the pretrained network, so please check it.</div></div></div>")
 
 

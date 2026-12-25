@@ -116,7 +116,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2145 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2146 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
 
 ## Results
 
