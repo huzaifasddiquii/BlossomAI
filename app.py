@@ -31,7 +31,8 @@ ss.setdefault("pressed", [])                       # what was identified in this
 SAMPLES = [("lotus.jpg", "A lotus"), ("lotus_yellow.jpg", "The same lotus, painted yellow"), ("hibiscus_upside_down.jpg", "Hibiscus, upside down"),
            ("sunflower_cut.jpg", "Half a sunflower"), ("krishna_kamal_bw.jpg", "Krishna Kamal, no colour"), ("several_flowers.jpg", "Several flowers together"),
            ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower"),
-           ("white_bat_flower.jpg", "White bat flower"), ("flying_duck_orchid.jpg", "Flying duck orchid"), ("brahma_kamal.jpg", "Brahma Kamal"), ("happy_alien.jpg", "Happy aliens")]
+           ("white_bat_flower.jpg", "White bat flower"), ("flying_duck_orchid.jpg", "Flying duck orchid"), ("brahma_kamal.jpg", "Brahma Kamal"), ("happy_alien.jpg", "Happy aliens"),
+           ("oriental_lily.jpg", "Which lily is it?"), ("vase_real.jpg", "Real flowers in a vase"), ("vase_paper.jpg", "Paper flowers in a vase"), ("crochet_roses.jpg", "Roses made of wool")]
 
 
 @st.cache_resource(show_spinner=False, max_entries=1)
@@ -40,7 +41,7 @@ def load_engine(version):
 
 
 # An update from GitHub changes these files while the app keeps running. Then the model must be loaded again.
-VERSION = ui.changed("flower_engine.py", "model/model_info.json", "model/heads.npz", "model/finder.onnx", "data/flowers.json", "data/more_plants.json", "data/native.json")
+VERSION = ui.changed("flower_engine.py", "model/model_info.json", "model/heads.npz", "model/finder.onnx", "data/flowers.json", "data/more_plants.json", "data/native.json", "data/kinds.json", "model/extras.npz")
 
 
 @st.cache_data(show_spinner=False)
@@ -98,9 +99,9 @@ with right:
     ui.show("<p style='margin:0 0 6px;font-weight:600'>Or test it with one of these</p>")
     ui.show("<style>" + "".join(f".stApp .st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
     with st.container(key="samples"):
-        for r in range(3):
-            if r == 2:
-                ui.show("<p style='margin:4px 0 2px;font-weight:600'>Or with a rare one</p>")
+        for r in range(len(SAMPLES) // 4):
+            if r > 1:
+                ui.show(f"<p style='margin:4px 0 2px;font-weight:600'>{('Or with a rare one', 'Or an exact name, a vase, a handmade flower')[r - 2]}</p>")
             for c, i in zip(st.columns(4, gap="small"), range(4 * r, 4 * r + 4)):
                 f, name = SAMPLES[i]
                 c.button(name, key=f"s{i}", on_click=pick_sample, args=(f,), type="primary" if ss.sample == f else "secondary", width="stretch")
@@ -140,7 +141,7 @@ if ss.get("done") != want:
         R["cut"] = engine.cut_out(R)
         R["tests"] = R["scan"] = R["opinion"] = None
         thumb = cv2.resize(R["cut"], None, fx=170 / max(R["cut"].shape[:2]), fy=170 / max(R["cut"].shape[:2]), interpolation=cv2.INTER_AREA)
-        name = flowers[R["flower"]]["name"] if R["flower"] else R["other"]["name"]
+        name = R["other"]["name"] if not R["flower"] else flowers[R["flower"]]["name"] if R["kind"] is None else engine.kinds[R["kind"]]["name"]
         ss.pressed = [p for p in ss.pressed if p[0] != (key, name)][-11:] + [((key, name), ui.b64(thumb), name)]
     box.empty()
     nudge.empty()
@@ -148,7 +149,8 @@ if ss.get("done") != want:
 R = ss.R
 
 # ---------------------------------------------------------------- no flower
-if R["verdict"] == "not_flower":
+made_up = engine.nameless(R) and ss.get("force") != key      # paper, wool or glass flowers that are too far from a real flower to get its name
+if R["verdict"] == "not_flower" or made_up:
     kind, word, second = R["seen"]
     again = "Please upload a photo with a flower in it."
     if kind == "plant":
@@ -162,15 +164,26 @@ if R["verdict"] == "not_flower":
     else:
         title = "Something else"
         text = "There is no flower in this picture. " + (f"The best guess is <b>{ui.esc(ui.with_article(word))}</b>, but the app is not sure. " if word else "") + again
+    look, extra = R["scene"], {}
+    if made_up:
+        title, text = ui.scene_words(look)
+        text += " Their shape does not match one flower of the library clearly, so there is no flower name for them." + (f" The closest one is <b>{ui.esc(ui.in_text(flowers[R['flower']]['name']))}</b>." if R.get("flower") and R["prob"] >= 0.4 else "")
+        extra = dict(mark=("Made", "NOT A REAL FLOWER", "#8a4aa0"), intro="Not grown, but made")
+    elif look["empty"]:
+        title, text = "Flower vase", "This is a flower vase, but there are no flowers in it."
+        extra = dict(mark=("Vase", "NO FLOWERS IN IT", "#3445b4"), intro="Looked for a flower")
+    elif look["vase"] and (look["holder"]["vase"] >= 0.7 or R["p_flower"] >= 0.2):
+        title, text = "Flower vase", "This is a vase with flowers, but they are too small or too unclear in this photo to get a name. Move closer to one flower, or crop the photo, and try again."
+        extra = dict(mark=("Vase", "FLOWERS NOT CLEAR", "#3445b4"), intro="Looked for a flower")
     side = min(R["image"].shape[:2])
     h, w = R["image"].shape[:2]
-    ui.empty_sheet(ui.b64(cv2.resize(R["image"][(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2], (500, 500), interpolation=cv2.INTER_AREA), "JPEG"), title, text)
+    ui.empty_sheet(ui.b64(cv2.resize(R["image"][(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2], (500, 500), interpolation=cv2.INTER_AREA), "JPEG"), title, text, **extra)
 
     ui.scroll_to_answer(want)
 
     def look_anyway():
         ss.force = key
-    st.button("There is a flower, look again", on_click=look_anyway)
+    st.button("Show the closest flower anyway" if made_up else "There is a flower, look again", on_click=look_anyway)
     ui.footer()
     st.stop()
 
@@ -216,7 +229,7 @@ def every_flower():
     if R["scan"] is None:
         R["scan"] = engine.scan(R)
     if len(R["scan"]) > 1:
-        ui.bouquet(R["image"], R["scan"], flowers)
+        ui.bouquet(R["image"], R["scan"], flowers, engine.kinds)
 
 
 def card_button(col, name, second, sci, blooms, story):
@@ -224,6 +237,7 @@ def card_button(col, name, second, sci, blooms, story):
     col.download_button("Share card", lambda: share_card(name, second, sci, blooms, story, cut, night), file_name="petals_card.png", mime="image/png", width="stretch", on_click="ignore", help="A picture for WhatsApp or Instagram")
 
 
+ui.scene(R["scene"], len(R["every"]))
 # ---------------------------------------------------------------- a flower from outside the library
 if R["source"] == "outside":
     p = R["other"]
@@ -248,12 +262,14 @@ if R["source"] == "outside":
 
 # ---------------------------------------------------------------- the herbarium sheet
 f = flowers[R["flower"]]
-sure = R["verdict"] == "flower"
-note = ""
+if R["kind"] is not None:
+    f = ui.exact(f, engine.kinds[R["kind"]], flowers)            # the exact name: Oriental Lily, not only Lily
+sure, made = R["verdict"] == "flower", R["scene"]["material"]
+note = "<div class='ext-note'>This flower is not real. The name says which flower it copies, and the facts below are about the real one.</div>" if made else ""
 if not sure:
     p = R["other"]
-    note = "<div class='warn-tag' style='--w:#d98a00'><b>Not certain.</b> This may be a flower that the app never learned." + (f" It could also be {ui.esc(p['name'])}" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + "." if p and p["prob"] > 0.1 else "") + " A closer, sharper photo helps.</div>"
-ui.sheet(f, R["cut"], "Identified as" if sure else "It could be", ui.pct(R["prob"]).replace(">", ""),
+    note += "<div class='warn-tag' style='--w:#d98a00'><b>Not certain.</b> This may be a flower that the app never learned." + (f" It could also be {ui.esc(p['name'])}" + (f" (<i>{ui.esc(p['sci'])}</i>)" if p["sci"] else "") + "." if p and p["prob"] > 0.1 else "") + " A closer, sharper photo helps.</div>"
+ui.sheet(f, R["cut"], ("It has the shape of" if made else "Identified as") if sure else "It could be", ui.pct(R["prob"]).replace(">", ""),
          "SHAPE MATCH" if sure else "NOT CERTAIN", "#1f6b4a" if sure else "#c77700", note, R["colours"] if sure else None)
 ui.scroll_to_answer(want)
 
@@ -263,6 +279,8 @@ if not sure:
     ui.closest(R["top"][:3], flowers)
 
 other_flowers()
+if R["kinds"] and sure:
+    ui.which_kind(f, R["kinds"], engine.kinds, R["kind"] is not None)
 
 # colour remark: "a lotus is usually pink or white"
 NEAR = {"white": "white cream", "cream": "cream white yellow", "yellow": "yellow cream orange", "orange": "orange yellow red", "red": "red orange pink", "pink": "pink purple red white", "deep pink": "pink purple red",
@@ -287,7 +305,7 @@ every_flower()
 t1, t2, t3 = st.tabs(["About this flower", "How it decided", "Colour test"])
 with t1:
     ui.about(f, datetime.date.today().month)
-    ui.world_map(f["sci"], ui.accent(f))
+    ui.world_map(f.get("map", f["sci"]), ui.accent(f))
 
 with t2:
     ui.show("<h2>Where it looked</h2>")

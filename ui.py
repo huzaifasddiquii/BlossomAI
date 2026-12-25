@@ -162,11 +162,21 @@ def sci_html(f):
     return f"{esc(f['sci'])}{' species' if f['genus_level'] else ''} <small>{esc(f['authors'])}</small>"
 
 
+def exact(f, k, flowers):
+    """The sheet of the group, turned into the sheet of its exact kind k: "Lily" becomes "Oriental Lily".
+    Family, uses, story and months are those of the group; name, home and marks belong to the kind."""
+    group = " Group" in k["sci"]                      # garden groups have no page at Kew and no home on the map
+    return {**f, "name": k["name"], "hindi": k["local"] or f["hindi"], "sci": k["sci"], "authors": k["authors"], "genus_level": False, "native": k["native"], "about": [k["fact"]] + f["about"],
+            "pattern": k["mark"], "usual_colours": [], "part_of": f["name"], "map": f["sci"] if group or not regions(k["sci"])[1] else k["sci"], "link": f["sci"] if group else k["sci"],
+            "also": f"A kind of {f['name']}. Names of the whole group: {f['also'].rstrip('.')}", "rare": False}
+
+
 def label(f, intro):
     rows = [("Family", f"{esc(f['family'])} ({esc(f['family_common'].lower())})"), ("Kind of plant", esc(f["kind"])), ("Native to", esc(f["native"])), ("Blooms", esc(f["season"]))]
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
     rare = "<p class='rare'>Rare or unusual</p>" if f.get("rare") else ""
-    return f"<p class='answer'>{intro}</p><h2>{esc(f['name'])}</h2><p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{rare}<dl>{dl}</dl>"
+    whole = f"<p class='kind-of'>A kind of {esc(in_text(f['part_of']))}</p>" if f.get("part_of") else ""
+    return f"<p class='answer'>{intro}</p><h2>{esc(f['name'])}</h2><p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{whole}{rare}<dl>{dl}</dl>"
 
 
 def warning(f):
@@ -253,14 +263,14 @@ def world_map(sci, colour):
 EMPTY = '<svg viewBox="0 0 10 10" width="58" height="58"></svg>'
 
 
-def bouquet(im, found, flowers):
+def bouquet(im, found, flowers, all_kinds=()):
     """the whole photo with a numbered pin on every flower, and the list beside it"""
     h, w = im.shape[:2]
     k = min(1.0, 1000 / max(h, w))
     pic = b64(cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else im, "JPEG", 84)
     kinds = {}
     for n, q in enumerate(found, 1):
-        name = flowers[q["flower"]]["name"] if q["flower"] else q["other"]["name"]
+        name = q["other"]["name"] if not q["flower"] else flowers[q["flower"]]["name"] if q.get("kind") is None else all_kinds[q["kind"]]["name"]
         kinds.setdefault((name, q["flower"]), []).append((n, q))
     pins = "".join(f"<i class='pin{'' if q['sure'] else ' maybe'}' style='left:{100 * (q['box'][0] + q['box'][2]) / 2 / w:.1f}%;top:{100 * (q['box'][1] + q['box'][3]) / 2 / h:.1f}%;--n:{n}'>{n}</i>" for n, q in enumerate(found, 1))
     rows = ""
@@ -292,7 +302,7 @@ def opinion(answer, ours, flowers, match):
 def scroll_to_answer(key):
     """move the page to the sheet once per photo (needed on phones, where the samples fill the screen)"""
     try:
-        st.html(f"<script>/* {key} */ setTimeout(() => document.querySelector('.sheet')?.scrollIntoView({{behavior: 'smooth', block: 'start'}}), 250)</script>", unsafe_allow_javascript=True)
+        st.html(f"<script>/* {key} */ setTimeout(() => (document.querySelector('.scene') ?? document.querySelector('.sheet'))?.scrollIntoView({{behavior: 'smooth', block: 'start'}}), 250)</script>", unsafe_allow_javascript=True)
     except TypeError:                              # older Streamlit: no scrolling, everything else works
         pass
 
@@ -328,9 +338,76 @@ def wiki_summary(title):
     return None
 
 
-def empty_sheet(picture, title, text, extra=""):
+MATERIAL = {"paper": "paper", "cloth": "cloth or yarn", "hard": "glass, clay or metal", "plastic": "plastic or silk"}
+
+
+def scene_words(s):
+    """(title, text) about the vase and the material, or None for a normal photo of a real flower"""
+    vase, m = s["vase"], s["material"]
+    if m == "plastic":
+        return ("Flower vase with artificial flowers" if vase else "Artificial flowers"), "These are not real flowers. They look like plastic or silk."
+    if m == "unknown":
+        return ("Flower vase with artificial or handmade flowers" if vase else "Artificial or handmade flowers"), "These are not real flowers. The photo does not show clearly what they are made of."
+    if m:
+        return ("Handmade flower vase" if vase else "Handmade flowers"), f"These are not real flowers. They look like they are made of {MATERIAL[m]}."
+    if s["picture"] and not vase:
+        return "A picture of a flower", "This looks like a painting or a drawing, not a photo of a real flower."
+    if s["dried"]:
+        return ("Flower vase with dried flowers" if vase else "Dried flowers"), "The flowers are real, but dried."
+    if s["maybe"]:
+        return "Flower vase" if vase else "Real or artificial?", "The flowers may be artificial. Good silk flowers look real in a photo, so touch one to be sure."
+    if vase:
+        return "Flower vase with real flowers", "The flowers look fresh and real."
+    return None
+
+
+def vase_drawing(made, vase):
+    """three stems that grow out of a vase; folded paper petals for handmade flowers, round ones for real flowers"""
+    petal = "<path d='M0,0L-5,-9L0,-17L5,-9Z'/><path class='fold' d='M0,0L0,-17L5,-9Z'/>" if made else "<path d='M0,0C-9,-5 -7,-17 0,-17C7,-17 9,-5 0,0Z'/>"
+    head = lambda x, y, k, i: f"<g class='bl' style='--i:{i}' transform='translate({x} {y}) scale({k})'><g>" + "".join(f"<g transform='rotate({a})'>{petal}</g>" for a in range(0, 360, 60 if made else 45)) + "<circle r='4.6'/></g></g>"
+    pot = "<path class='jar' d='M41,72h38c-1,7 -7,10 -6,18c1,9 13,14 13,29c0,14 -9,20 -26,20s-26,-6 -26,-20c0,-15 12,-20 13,-29c1,-8 -5,-11 -6,-18Z'/><path class='shine' d='M45,103c-4,6 -5,13 -2,21'/>" if vase else ""
+    return (f"<svg class='vase{' made' if made else ''}' viewBox='0 0 120 146' aria-hidden='true'><g class='st'><path pathLength='1' d='M60,{'90' if vase else '138'}C60,66 60,52 60,32'/><path pathLength='1' d='M57,{'90' if vase else '138'}C54,70 42,62 32,49'/>"
+            f"<path pathLength='1' d='M63,{'90' if vase else '138'}C66,72 78,64 89,53'/></g>{head(32, 47, .9, 1)}{head(89, 51, .84, 2)}{head(60, 28, 1.12, 0)}{pot}</svg>")
+
+
+def scene(s, found=0):
+    """the line above the sheet: is it a vase, and are the flowers real or made by hand?"""
+    words = scene_words(s)
+    if not words:
+        return
+    share = s["crafted"] if s["material"] else None
+    many = f" The app can see {found} flowers in it." if s["vase"] and found > 1 else ""
+    show(f"<div class='scene'>{vase_drawing(bool(s['material']), s['vase'])}<div><h2>{esc(words[0])}</h2><p>{esc(words[1])}{many}{f' The app is {pct(share)} sure.' if share else ''}</p></div></div>")
+
+
+def in_text(name):
+    '''a flower name inside a sentence: "Lily" becomes "lily", but "Himalayan blue poppy" keeps its capital'''
+    name = name.split(" (")[0].lower()
+    for word in ("himalayan", "dutchman"):
+        name = name.replace(word, word.capitalize())
+    return name
+
+
+def which_kind(f, rows, kinds, sure):
+    """the kinds of the group that fit best, with the marks that tell them apart"""
+    if len(rows) < 2:
+        return
+    group = in_text(f.get("part_of") or f["name"])
+    text = f"The app knows {len(rows)} kinds of {esc(group)}. These fit your photo best." if sure else f"The app knows {len(rows)} kinds of {esc(group)}, but this photo does not show clearly which one it is. These come closest."
+    cards = "".join(f"<div class='kd{' first' if sure and n == 0 else ''}'><em>{pct(p)}</em><b>{esc(kinds[i]['name'])}</b><i>{esc(kinds[i]['sci'])}</i><p>{esc(kinds[i]['mark'])}</p></div>" for n, (i, p) in enumerate(rows[:3]))
+    show(f"<h2>Which {esc(group)} is it?</h2><p class='lede'>{text}</p><div class='kinds'>{cards}</div>")
+
+
+def all_kinds(f, kinds):
+    """library page: every kind of this flower that the app can tell apart"""
+    mine = [k for k in kinds if k["parent"] == f["id"]]
+    if mine:
+        show(f"<h2>{len(mine)} kinds the app can tell apart</h2><div class='kinds all'>" + "".join(f"<div class='kd'><b>{esc(k['name'])}</b><i>{esc(k['sci'])}</i><p>{esc(k['mark'])} {esc(k['fact'])}</p><span>{esc(k['native'])}</span></div>" for k in sorted(mine, key=lambda k: k["name"])) + "</div>")
+
+
+def empty_sheet(picture, title, text, extra="", mark=("None", "NO FLOWER HERE", "#b3261e"), intro="Looked for a flower"):
     show(f"<div class='sheet'><div class='press'><div class='noflower'><div class='empty'><img src='{picture}' alt='Your photo'></div></div></div>"
-         f"<div class='label'>{stamp('None', 'NO FLOWER HERE', '#b3261e')}<p class='answer'>Looked for a flower</p><h2>{esc(title)}</h2><p style='font-size:1.12rem;margin:6px 0 0'>{text}</p>{extra}</div></div>")
+         f"<div class='label'>{stamp(*mark)}<p class='answer'>{intro}</p><h2>{esc(title)}</h2><p style='font-size:1.12rem;margin:6px 0 0'>{text}</p>{extra}</div></div>")
 
 
 # ------------------------------------------------------------------ facts
@@ -399,11 +476,11 @@ def about(f, now):
 
 
 def wiki_url(f):
-    return "https://en.wikipedia.org/wiki/" + f["sci"].replace(" ", "_")
+    return "https://en.wikipedia.org/wiki/" + f.get("link", f["sci"]).replace(" ", "_")
 
 
 def kew_url(f):
-    return "https://powo.science.kew.org/results?q=" + f["sci"].replace("× ", "").replace(" ", "%20")
+    return "https://powo.science.kew.org/results?q=" + f.get("link", f["sci"]).replace("× ", "").replace(" ", "%20")
 
 
 def bars(rows, flowers):

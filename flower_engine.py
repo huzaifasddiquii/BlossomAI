@@ -263,6 +263,12 @@ class FlowerEngine:
         self.labels = self.info["labels"]                  # everyday words for things that are not flowers
         self.more = json.load(open(os.path.join(APP_DIR, "data", "more_plants.json"), encoding="utf-8"))   # plants outside the library: names and Kew facts
         self.t = self.info["thresholds"]
+        x = np.load(os.path.join(d, "extras.npz"))         # what holds the flower, what it is made of, and its exact kind
+        self.x = {k: x[k].astype(np.float32) for k in x.files}
+        self.kinds = json.load(open(os.path.join(APP_DIR, "data", "kinds.json"), encoding="utf-8"))
+        self.group = {}
+        for i, k in enumerate(self.kinds):
+            self.group.setdefault(k["parent"], []).append(i)
 
     # -------------------------------------------------- network
     def run(self, crops, maps=False):
@@ -314,6 +320,57 @@ class FlowerEngine:
         """probabilities of the pretrained 22k head for the rows we kept (everyday things, all plants, people)"""
         z = self._ln(f)
         return softmax(z @ self.h["names_w"].T + self.h["names_b"])
+
+    # -------------------------------------------------- vase, real or made, exact kind
+    def _share(self, name, f, weight):
+        """one of the extra layers, averaged over several looks at the same photo -> shares of its classes"""
+        o = self.embed(f) @ self.x[name + "_w"].T + self.x[name + "_b"]
+        return (o * (np.asarray(weight, np.float32) / np.sum(weight))[:, None]).sum(0)
+
+    def scene(self, whole, close, wide):
+        """What holds the flowers, and are they real? The two looks at the whole photo decide about the vase;
+        for the material the close look at the petals counts as well. -> dict(holder, made: shares by name; vase, handmade: answers)"""
+        s = self.info["scene"]
+        holder = dict(zip(s["holders"], map(float, softmax(self._share("hold", whole, [1, 1])))))
+        made = dict(zip(s["made"], map(float, softmax(self._share("made", np.concatenate([whole, close[None], wide[None]]), s["looks"])))))
+        crafted = sum(made[m] for m in s["crafted"])
+        best = max(s["crafted"], key=made.get)
+        vase, sure = holder["vase"] >= s["vase"], crafted >= s["sure"]
+        return dict(holder=holder, made=made, vase=vase, empty=holder["empty"] >= s["empty"], crafted=crafted,
+                    material=None if not sure else best if made[best] >= s["clear"] * crafted else "unknown",       # surely not real, but of what?
+                    maybe=not sure and crafted >= (s["maybe"] if vase else s["maybe_outside"]),
+                    dried=made["dried"] >= s["dried"], picture=made["picture"] >= s["picture"])
+
+    @staticmethod
+    def nameless(r):
+        """Handmade flowers whose shape matches no flower clearly enough to give them its name.
+        A knitted cap or a sandal is no flower at all, so the flower check has to agree."""
+        s = r["scene"]
+        if not s["material"] or r["verdict"] == "flower":
+            return False
+        return r["verdict"] == "unsure" or s["crafted"] >= 0.85 and r["p_flower"] >= 0.02 or s["crafted"] >= 0.7 and r["p_flower"] >= 0.2
+
+    def _closest_kind(self, flower, f, weight, sure):
+        """f: the looks at one flower, the grey one last -> (flower, all kinds with their shares, number of the kind when it is clear enough to be the answer).
+        A few kinds have a sheet of their own, such as the tiger lily among the lilies. Then the flower changes too."""
+        rows, x = self.exact(flower, f, weight) if flower else [], self.info["exact"]
+        if not rows or not sure or rows[0][1] < x["sure"]:
+            return flower, rows, None
+        k = self.kinds[rows[0][0]]
+        gray = dict(self.exact(flower, f[-1:], [1]))           # the last look has no colours. A lotus painted yellow must not become the yellow American lotus
+        if gray[rows[0][0]] < max(gray.values()) * (1 if k["parent"] in x["colour_only"] else x["gray"]):
+            return flower, rows, None
+        own = x["own_sheet"].get(f"{k['parent']}/{k['kind']}")
+        return (own, rows, None) if own else (k["parent"], rows, rows[0][0])
+
+    def exact(self, flower, f, weight):
+        """The exact kind inside a group: which lily, which iris. Only kinds of the same group are compared.
+        -> [(number in self.kinds, share)], best first; empty when the flower has no kinds"""
+        at = self.group.get(self.info["exact"]["same"].get(flower, flower))
+        if not at:
+            return []
+        p = softmax(self._share("kind", f, weight)[at] / self.info["exact"]["temperature"])
+        return [(at[j], float(p[j])) for j in np.argsort(-p)]
 
     # -------------------------------------------------- where are the flowers?
     def find(self, im, whole=True):
@@ -432,6 +489,7 @@ class FlowerEngine:
         for q, g_, p in zip(res["boxes"], gate, P):
             j = int(p.argmax())
             q.update(gate=float(g_), flower=self.classes[j], prob=float(p[j]))
+        res["scene"] = self.scene(whole, fm[0], fm[2])
         res["things"], res["seen"] = self._things(self.general_probs(whole).mean(0))
         res["other"] = other = self._outside(general, general_gray)
         order = np.argsort(-probs)
@@ -446,13 +504,18 @@ class FlowerEngine:
         outside = bool(familiar < 0 and other and other["firm"] and other["prob"] >= 0.5 * probs.max())
         # no name fits and the picture does not look like a plant: a sea anemone, a mushroom
         odd = not known and not outside and thing != "a plant" and (p_flower < 0.9 or probs.max() < 0.3)
-        if ((p_flower < self.t["flower"] and not clear) or about_else or odd) and not force:
+        # flowers in a vase stand among tables, cups and people. There the doubts about the rest of the picture do not count
+        vase = res["scene"]["vase"]
+        few = p_flower < (self.info["scene"]["flowers"] if vase else self.t["flower"]) and not clear
+        vague = vase and not outside and probs.max() < 0.25
+        if (few or vague or (about_else or odd) and not vase) and not force:
             res["verdict"] = "not_flower"
             return res
         if outside:
             res.update(verdict="flower", flower=None, prob=other["prob"], source="outside")
         else:
             res.update(flower=res["top"][0][0], prob=res["top"][0][1], source="trained", verdict="flower" if known else "unsure")
+        res["flower"], res["kinds"], res["kind"] = self._closest_kind(res["flower"], np.concatenate([feats, gray]), list(weight) + [0.4], res["verdict"] == "flower")
         res["others"] = self._others(res)
         self._closer(im, res)
         res["colours"] = petal_colours(im, self.main_mask(res))
@@ -629,9 +692,11 @@ class FlowerEngine:
             if gate < 0.5 and not (p.max() > 0.95 and known):
                 continue
             if not known and other and other["firm"] and other["prob"] >= 0.5 * p.max():
-                out.append(dict(box=b[1:], flower=None, other=other, prob=other["prob"], sure=False))
+                out.append(dict(box=b[1:], flower=None, other=other, prob=other["prob"], sure=False, kind=None))
             else:
-                out.append(dict(box=b[1:], flower=self.classes[i], other=None, prob=float(p[i]), sure=bool(known and p[i] >= self.t["sure"])))
+                sure = bool(known and p[i] >= self.t["sure"])
+                fid, _, kind = self._closest_kind(self.classes[i], q, [1, 1, 1, 0.4], sure)
+                out.append(dict(box=b[1:], flower=fid, other=None, prob=float(p[i]), sure=sure, kind=kind))
         return sorted(out, key=lambda q: q["box"][0] + q["box"][2])
 
     # -------------------------------------------------- cut the flower out, like a pressed specimen
