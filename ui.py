@@ -561,8 +561,9 @@ def link_table(flowers):
         word, colour = WARN.get(f["tox"], ("No known poison", "var(--good)"))
         proof, page = proof_url(f), proof_page(f)
         go = (_away(wiki_url(f), "Wikipedia") if page or not proof else "") + (_away(proof, "Proof on Wikipedia" + (f" ({esc(page)})" if page else "")) if proof else "") + _away(kew_url(f), "Kew Gardens")
+        note = f"<span>{esc(f['note'])}</span>" if f["tox"] else ""
         rows += (f"<tr><td class='pic'>{glyph(f['id'], 44)}</td><td><a class='nm' href='{library_link(f['id'])}' target='_self'>{esc(f['name'])}</a><i>{esc(f['sci'])}</i></td><td class='when'>{esc(f['season'].rstrip('.'))}</td>"
-                 f"<td><b style='color:{colour}'>{word}</b>{f'<span>{esc(f["note"])}</span>' if f['tox'] else ''}</td>"
+                 f"<td><b style='color:{colour}'>{word}</b>{note}</td>"
                  f"<td class='go'>{go}</td></tr>")
     show(f"<div class='wide-table'><table class='proof'><thead><tr><th></th><th>Flower</th><th>Blooms</th><th>Safety</th><th>Check it</th></tr></thead><tbody>{rows}</tbody></table></div>")
 
