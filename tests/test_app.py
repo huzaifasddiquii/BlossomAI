@@ -216,3 +216,7 @@ def test_second_opinion_on_the_page(monkeypatch):
     assert not calls and not at.exception
     next(b for b in at.button if "Pl@ntNet" in b.label).click().run()
     assert calls == ["test"] and "Both agree" in text(at) and not at.exception
+
+
+def test_a_long_name_gets_smaller_letters():
+    assert ui.title("Lotus") == "<h2>Lotus</h2>" and ui.title("Garden Chrysanthemum") == "<h2 class='long'>Garden Chrysanthemum</h2>"
