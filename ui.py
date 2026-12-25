@@ -480,12 +480,51 @@ def about(f, now):
       <div><h3>Other names</h3><p>{esc(f['also'])}.</p></div>{sym}</div>""")
 
 
+@st.cache_data
+def _links(version):
+    return json.load(open(os.path.join(APP_DIR, "data", "links.json"), encoding="utf-8"))
+
+
+def links():
+    """addresses that tools/check_links.py has opened: Wikipedia titles that differ from the scientific name, Kew's page numbers, and the word for poison on each page"""
+    return _links(changed("data/links.json"))
+
+
+def _wiki_page_url(title):
+    return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"), safe="_(),-'.")
+
+
 def wiki_url(f):
-    return "https://en.wikipedia.org/wiki/" + f.get("link", f["sci"]).replace(" ", "_")
+    """the page about this plant. Without a page of its own, Wikipedia's search shows what mentions it."""
+    name = f.get("link", f["sci"])
+    title = links()["wiki"].get(name, name)
+    if not title:
+        return "https://en.wikipedia.org/w/index.php?search=" + urllib.parse.quote_plus(f'"{name}"')
+    return _wiki_page_url(title)
+
+
+def proof_page(f):
+    """title of the page that proves it, when that is not the flower's own page: its genus, its family or its poison"""
+    found = links()["poison"].get(f["id"]) if f["tox"] else None
+    return found[0] if isinstance(found, list) else ""
+
+
+def proof_url(f):
+    """a Wikipedia page that says that the plant is poisonous, opened at that word"""
+    found = links()["poison"].get(f["id"]) if f["tox"] else None
+    if not found:
+        return None
+    page, word = (wiki_url(f), found) if isinstance(found, str) else (_wiki_page_url(found[0]), found[1])
+    return page + "#:~:text=" + urllib.parse.quote(word)
 
 
 def kew_url(f):
-    return "https://powo.science.kew.org/results?q=" + f.get("link", f["sci"]).replace("× ", "").replace(" ", "%20")
+    """Kew Gardens files plants under their scientific names only, so this opens the plant's own page and not a search"""
+    name = f.get("link", f["sci"])
+    number = links()["kew"].get(name)
+    if number:
+        return "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:" + number
+    return "https://powo.science.kew.org/results?q=" + urllib.parse.quote(name.replace("× ", ""))
 
 
 def bars(rows, flowers):
@@ -509,6 +548,33 @@ def second_name(f):
 
 def library_link(fid):
     return f"library?flower={fid}" + ("&dark=1" if st.session_state.get("dark") else "")
+
+
+def _away(url, text):
+    return f"<a href='{html.escape(url, quote=True)}' target='_blank' rel='noopener'>{text}</a>"
+
+
+def link_table(flowers):
+    """the library as a list: when it blooms, whether it is poisonous, and the pages that prove it"""
+    rows = ""
+    for f in flowers:
+        word, colour = WARN.get(f["tox"], ("No known poison", "var(--good)"))
+        proof, page = proof_url(f), proof_page(f)
+        go = (_away(wiki_url(f), "Wikipedia") if page or not proof else "") + (_away(proof, "Proof on Wikipedia" + (f" ({esc(page)})" if page else "")) if proof else "") + _away(kew_url(f), "Kew Gardens")
+        rows += (f"<tr><td class='pic'>{glyph(f['id'], 44)}</td><td><a class='nm' href='{library_link(f['id'])}' target='_self'>{esc(f['name'])}</a><i>{esc(f['sci'])}</i></td><td class='when'>{esc(f['season'].rstrip('.'))}</td>"
+                 f"<td><b style='color:{colour}'>{word}</b>{f'<span>{esc(f["note"])}</span>' if f['tox'] else ''}</td>"
+                 f"<td class='go'>{go}</td></tr>")
+    show(f"<div class='wide-table'><table class='proof'><thead><tr><th></th><th>Flower</th><th>Blooms</th><th>Safety</th><th>Check it</th></tr></thead><tbody>{rows}</tbody></table></div>")
+
+
+def sources(f):
+    """under the buttons: the name to look for at Kew, and where Wikipedia speaks of the poison"""
+    name = f.get("link", f["sci"])
+    text = f"Kew Gardens files plants under their scientific names only. This one is <i>{esc(name)}</i> in the family {esc(f['family'])}; a search there for \"{esc(f['name'])}\" may find nothing."
+    proof = proof_url(f)
+    if proof:
+        text += f" {_away(proof, 'See where Wikipedia says that it is not safe')}."
+    show(f"<p class='soft sources'>{text}</p>")
 
 
 def shelf(flowers):

@@ -557,5 +557,19 @@
   "picture_found": 0.9683673469387755,
   "n_things": 624,
   "things_called_made": 0.022435897435897436
+ },
+ "finder": {
+  "n": 1000,
+  "named_before": 0.947,
+  "named": 0.961,
+  "found_before": 0.902,
+  "found": 0.997,
+  "n_hard": 400,
+  "hard_before": 0.8825,
+  "hard": 0.9175,
+  "hard_found_before": 0.648,
+  "hard_found": 0.968,
+  "flowers_hard": 141,
+  "learned": 3765
  }
 }

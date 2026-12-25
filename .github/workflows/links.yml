@@ -1,0 +1,22 @@
+# Opens every Wikipedia link of the app, once a month and whenever the links change.
+name: links
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 2 * *"
+  push:
+    paths: ["data/links.json", "tools/check_links.py", ".github/workflows/links.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python tools/check_links.py
+        env:
+          PYTHONUTF8: "1"
