@@ -344,14 +344,14 @@ MATERIAL = {"paper": "paper", "cloth": "cloth or yarn", "hard": "glass, clay or 
 def scene_words(s):
     """(title, text) about the vase and the material, or None for a normal photo of a real flower"""
     vase, m = s["vase"], s["material"]
+    if s["picture"]:
+        return ("A picture of a flower vase" if vase else "A picture of a flower"), "This looks like a painting, a drawing or a print, not a photo of real flowers."
     if m == "plastic":
         return ("Flower vase with artificial flowers" if vase else "Artificial flowers"), "These are not real flowers. They look like plastic or silk."
     if m == "unknown":
         return ("Flower vase with artificial or handmade flowers" if vase else "Artificial or handmade flowers"), "These are not real flowers. The photo does not show clearly what they are made of."
     if m:
         return ("Handmade flower vase" if vase else "Handmade flowers"), f"These are not real flowers. They look like they are made of {MATERIAL[m]}."
-    if s["picture"] and not vase:
-        return "A picture of a flower", "This looks like a painting or a drawing, not a photo of a real flower."
     if s["dried"]:
         return ("Flower vase with dried flowers" if vase else "Dried flowers"), "The flowers are real, but dried."
     if s["maybe"]:

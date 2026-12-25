@@ -497,6 +497,7 @@ class FlowerEngine:
         res["familiar"] = familiar = self._familiar(colour, logits_gray, general, general_gray, float(probs.max()))
         # a name that is nearly certain may pass a doubtful gate, as long as the picture shows a plant
         clear = probs.max() >= 0.95 and familiar >= 0.9 and p_flower >= 0.15 and dict(res["things"]).get("a plant", 0) >= 0.5
+        clear = clear or probs.max() >= 0.8 and familiar >= 0 and p_flower >= 0.2      # and so may one that also passes the other checks
         # no outline found, and the picture is clearly about something else: people at a wedding, a bird in a tree
         thing, share = res["things"][0]
         about_else = not boxes and thing != "a plant" and share >= 0.5 and p_flower < 0.8
@@ -506,9 +507,10 @@ class FlowerEngine:
         odd = not known and not outside and thing != "a plant" and (p_flower < 0.9 or probs.max() < 0.3)
         # flowers in a vase stand among tables, cups and people. There the doubts about the rest of the picture do not count
         vase = res["scene"]["vase"]
+        known = known and not (vase and not boxes)          # a vase, but no single flower stands out: the name is only a guess
         few = p_flower < (self.info["scene"]["flowers"] if vase else self.t["flower"]) and not clear
         vague = vase and not outside and probs.max() < 0.25
-        if (few or vague or (about_else or odd) and not vase) and not force:
+        if (few or vague or (about_else and not clear or odd) and not vase) and not force:
             res["verdict"] = "not_flower"
             return res
         if outside:
@@ -731,6 +733,8 @@ class FlowerEngine:
                     fine = t
             except cv2.error:
                 pass
+        if fine.mean() < 0.03:                              # no clear outline: keep the photo as it is, never an empty page
+            fine[:] = 1
         k2 = size / max(c.shape[:2])
         c = cv2.resize(c, (max(2, round(c.shape[1] * k2)), max(2, round(c.shape[0] * k2))), interpolation=cv2.INTER_AREA if k2 < 1 else cv2.INTER_CUBIC)
         alpha = cv2.resize(fine.astype(np.float32), (c.shape[1], c.shape[0]), interpolation=cv2.INTER_CUBIC)

@@ -10,7 +10,8 @@ from flower_engine import ANIMALS, APES, LOADED, read_image, repaint, shift_hue,
 
 @pytest.mark.parametrize("name, flower", [("lotus.jpg", "lotus"), ("lotus_yellow.jpg", "lotus"), ("hibiscus_upside_down.jpg", "hibiscus"),
                                           ("sunflower_cut.jpg", "sunflower"), ("krishna_kamal_bw.jpg", "passion_flower"), ("gloriosa.jpg", "gloriosa"),
-                                          ("white_bat_flower.jpg", "white_bat_flower"), ("flying_duck_orchid.jpg", "flying_duck_orchid"), ("brahma_kamal.jpg", "brahma_kamal"), ("happy_alien.jpg", "happy_alien")])
+                                          ("white_bat_flower.jpg", "white_bat_flower"), ("flying_duck_orchid.jpg", "flying_duck_orchid"), ("brahma_kamal.jpg", "brahma_kamal"), ("happy_alien.jpg", "happy_alien"),
+                                          ("darth_vader.jpg", "darth_vader"), ("queen_of_andes.jpg", "queen_of_andes"), ("medusa_orchid.jpg", "medusa_orchid"), ("giant_slipper.jpg", "kovachii")])
 def test_samples(engine, photo, name, flower):
     r = engine.analyse(photo(name))
     assert r["verdict"] == "flower" and r["flower"] == flower
@@ -22,7 +23,7 @@ def test_colour_does_not_change_the_name(engine, photo):
         assert engine.analyse(changed)["flower"] == "lotus"
 
 
-@pytest.mark.parametrize("name", ["white_bat_flower", "flying_duck_orchid", "happy_alien"])
+@pytest.mark.parametrize("name", ["white_bat_flower", "flying_duck_orchid", "happy_alien", "darth_vader", "medusa_orchid"])
 def test_a_rare_flower_keeps_its_name_without_colour(engine, photo, name):
     im = photo(name + ".jpg")
     for changed in (to_gray(im), 255 - im, im[::-1, ::-1].copy()):
@@ -65,6 +66,12 @@ def test_several_flowers(engine, photo):
     assert r["flower"] == "rose" and len(found) >= 3
     j = next(i for i, b in enumerate(r["boxes"]) if b["flower"] == "hibiscus")
     assert engine.analyse(photo("several_flowers.jpg"), pick=j)["flower"] == "hibiscus"
+
+
+def test_the_cut_out_is_never_an_empty_page(engine, photo):
+    r = engine.analyse(photo("lotus.jpg"))
+    r["outline"] = r["outline"] * 0.4                       # an unsure outline
+    assert (engine.cut_out(r)[..., 3] > 128).mean() > 0.2
 
 
 def test_heatmap_and_cut_out(engine, photo):
