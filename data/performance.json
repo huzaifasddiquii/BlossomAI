@@ -1,188 +1,188 @@
 {
- "n_classes": 551,
- "n_more": 2832,
+ "n_classes": 606,
+ "n_more": 2820,
  "photos": {
-  "train": 30108,
-  "val": 3154,
-  "test": 8418,
-  "collected": 70297,
+  "train": 31998,
+  "val": 3306,
+  "test": 8945,
+  "collected": 74091,
   "not_flowers": 7090,
   "kinds": 2810
  },
- "views": 313990,
- "test": 0.9624613922546923,
- "top3": 0.9847944880019007,
- "macro": 0.9418980468135805,
- "recoloured": 0.8528761061946902,
- "n_recoloured": 10848,
+ "views": 349312,
+ "test": 0.9606484069312465,
+ "top3": 0.983454443823365,
+ "macro": 0.9388284485540318,
+ "recoloured": 0.8469262796963017,
+ "n_recoloured": 12249,
  "damage": [
   {
    "id": "clean",
    "name": "Normal photo",
-   "n": 3616,
-   "acc": 0.9457964601769911,
-   "plain": 0.9466261061946902
+   "n": 4083,
+   "acc": 0.9448934606906686,
+   "plain": 0.9444036247856968
   },
   {
    "id": "yellow",
    "name": "Petals painted yellow",
-   "n": 3616,
-   "acc": 0.8595132743362832,
-   "plain": 0.6559734513274337
+   "n": 4083,
+   "acc": 0.8554984080333088,
+   "plain": 0.6507469997550821
   },
   {
    "id": "blue",
    "name": "Petals painted blue",
-   "n": 3616,
-   "acc": 0.8448561946902655,
-   "plain": 0.5387168141592921
+   "n": 4083,
+   "acc": 0.8378643154543228,
+   "plain": 0.5312270389419544
   },
   {
    "id": "hue",
    "name": "All colours turned",
-   "n": 3616,
-   "acc": 0.8542588495575221,
-   "plain": 0.6255530973451328
+   "n": 4083,
+   "acc": 0.8474161156012736,
+   "plain": 0.6164584864070536
   },
   {
    "id": "gray",
    "name": "Black and white",
-   "n": 3616,
-   "acc": 0.8390486725663717,
-   "plain": 0.6407632743362832
+   "n": 4083,
+   "acc": 0.8305167768797452,
+   "plain": 0.6375214303208425
   },
   {
    "id": "negative",
    "name": "Negative",
-   "n": 3616,
-   "acc": 0.941924778761062,
-   "plain": 0.9388827433628318
+   "n": 4083,
+   "acc": 0.9402400195934362,
+   "plain": 0.9368111682586333
   },
   {
    "id": "ink",
    "name": "Petals nearly black",
    "n": 3616,
-   "acc": 0.8407079646017699,
-   "plain": 0.6332964601769911
+   "acc": 0.8362831858407079,
+   "plain": 0.6272123893805309
   },
   {
    "id": "upside_down",
    "name": "Upside down",
-   "n": 3616,
-   "acc": 0.9162057522123894,
-   "plain": 0.8819137168141593
+   "n": 4083,
+   "acc": 0.9103600293901543,
+   "plain": 0.8733774185647808
   },
   {
    "id": "rot90",
    "name": "Turned on its side",
-   "n": 3616,
-   "acc": 0.9178650442477876,
-   "plain": 0.8982300884955752
+   "n": 4083,
+   "acc": 0.9137888807249571,
+   "plain": 0.8917462650012246
   },
   {
    "id": "bad_crop",
    "name": "Only a third of the photo left",
-   "n": 3616,
-   "acc": 0.9239491150442478,
-   "plain": 0.9184181415929203
+   "n": 4083,
+   "acc": 0.9186872397746755,
+   "plain": 0.9145236345824149
   },
   {
    "id": "small",
    "name": "Flower small in the frame",
-   "n": 3616,
-   "acc": 0.6960730088495575,
-   "plain": 0.5766039823008849
+   "n": 4083,
+   "acc": 0.6813617438158217,
+   "plain": 0.5657604702424688
   },
   {
    "id": "whatsapp",
    "name": "Blurred and heavily compressed",
-   "n": 3616,
-   "acc": 0.8492809734513275,
-   "plain": 0.8100110619469026
+   "n": 4083,
+   "acc": 0.8420279206465834,
+   "plain": 0.7994121969140338
   },
   {
    "id": "dark",
    "name": "Very dark",
-   "n": 3616,
-   "acc": 0.9402654867256637,
-   "plain": 0.9438606194690266
+   "n": 4083,
+   "acc": 0.9382806759735489,
+   "plain": 0.9402400195934362
   }
  ],
- "unknown_caught": 0.805,
+ "unknown_caught": 0.806,
  "unknown_n": 660,
  "unknown_species": 25,
  "unknown_named_right": 0.756,
  "not_flower": 0.9766536964980544,
  "n_not_flower": 514,
- "other_source": 0.8928104575163399,
+ "other_source": 0.8915032679738563,
  "n_other": 765,
  "official": {
   "n": 6149,
   "plain": 0.9933
  },
  "audit": {
-  "mistake": 238,
-  "label wrong, model right": 40,
-  "unclear": 20,
+  "mistake": 271,
+  "label wrong, model right": 41,
+  "unclear": 22,
   "another flower": 18
  },
  "app": {
   "bad_crop": {
-   "n": 553,
-   "right": 0.8788426763110307,
-   "refused": 0.034358047016274866,
-   "unsure": 0.05063291139240506
+   "n": 610,
+   "right": 0.8737704918032787,
+   "refused": 0.03442622950819672,
+   "unsure": 0.04918032786885246
   },
   "black": {
-   "n": 524,
-   "right": 0.8129770992366412,
-   "refused": 0.0057251908396946565,
-   "unsure": 0.07442748091603053
+   "n": 582,
+   "right": 0.8006872852233677,
+   "refused": 0.003436426116838488,
+   "unsure": 0.08419243986254296
   },
   "blue": {
-   "n": 418,
-   "right": 0.7966507177033493,
-   "refused": 0.0023923444976076554,
-   "unsure": 0.11961722488038277
+   "n": 475,
+   "right": 0.7957894736842105,
+   "refused": 0.004210526315789474,
+   "unsure": 0.13473684210526315
   },
   "grey": {
-   "n": 551,
-   "right": 0.809437386569873,
-   "refused": 0.014519056261343012,
-   "unsure": 0.0780399274047187
+   "n": 608,
+   "right": 0.8026315789473685,
+   "refused": 0.018092105263157895,
+   "unsure": 0.07894736842105263
   },
   "negative": {
-   "n": 553,
-   "right": 0.9113924050632911,
-   "refused": 0.0108499095840868,
-   "unsure": 0.04701627486437613
+   "n": 610,
+   "right": 0.9065573770491804,
+   "refused": 0.011475409836065573,
+   "unsure": 0.05245901639344262
   },
   "photo": {
-   "n": 3361,
-   "right": 0.9178815828622434,
-   "refused": 0.01576911633442428,
-   "unsure": 0.046414757512645045
+   "n": 3804,
+   "right": 0.9145636172450052,
+   "refused": 0.014458464773922187,
+   "unsure": 0.04547844374342797
   },
   "upside_down": {
-   "n": 555,
-   "right": 0.872072072072072,
-   "refused": 0.016216216216216217,
-   "unsure": 0.06486486486486487
+   "n": 612,
+   "right": 0.8676470588235294,
+   "refused": 0.016339869281045753,
+   "unsure": 0.06862745098039216
   },
   "yellow": {
-   "n": 558,
-   "right": 0.8351254480286738,
-   "refused": 0.012544802867383513,
-   "unsure": 0.07526881720430108
+   "n": 616,
+   "right": 0.8262987012987013,
+   "refused": 0.00974025974025974,
+   "unsure": 0.07467532467532467
   }
  },
  "app_unknown": {
   "n": 130,
   "species": 25,
   "library_name": 0.15384615384615385,
-  "outside": 0.4846153846153846,
-  "unsure": 0.3384615384615385,
-  "not_flower": 0.023076923076923078
+  "outside": 0.5,
+  "unsure": 0.33076923076923076,
+  "not_flower": 0.015384615384615385
  },
  "app_seconds": 0.91,
  "mixups": [
@@ -202,13 +202,13 @@
    2
   ],
   [
-   "firebush",
-   "ixora",
+   "astilbe",
+   "goats_beard",
    2
   ],
   [
-   "astilbe",
-   "goats_beard",
+   "firebush",
+   "ixora",
    2
   ],
   [
@@ -227,8 +227,8 @@
    2
   ],
   [
-   "gorse",
-   "broom",
+   "birdsfoot_trefoil",
+   "monkeyflower",
    2
   ]
  ],
@@ -331,47 +331,47 @@
   {
    "name": "iNaturalist",
    "url": "https://www.inaturalist.org",
-   "what": "414 wild, rare and Indian flowers, photographed outdoors by 9,453 people, and exact kinds of lilies, irises and others",
-   "n": 16328
+   "what": "469 wild, rare and Indian flowers, photographed outdoors by 10,517 people, and exact kinds of lilies, irises and others",
+   "n": 18466
   },
   {
    "name": "Wikimedia Commons",
    "url": "https://commons.wikimedia.org",
-   "what": "exact kinds of garden flowers, flower vases, bouquets, artificial and handmade flowers",
-   "n": 3631
+   "what": "exact kinds of garden flowers, some of the rarest flowers, flower vases, paintings, artificial and handmade flowers",
+   "n": 5287
   }
  ],
  "limits": [
-  "It learned 551 flowers. About one in 5 flowers from outside that list still gets a wrong name from the library.",
-  "The 414 newer flowers were learned from 9 to 40 photos each, the older ones from up to 180. So a newer flower is a little less safe, above all when its colours were changed: 80% right when painted yellow, against 95% for the first 137.",
+  "It learned 606 flowers. About one in 5 flowers from outside that list still gets a wrong name from the library.",
+  "The 469 newer flowers were learned from about 10 to 90 photos each, the older ones from up to 180. So a newer flower is a little less safe, above all when its colours were changed: 81% right when painted yellow, against 95% for the first 137.",
   "Nearly black petals hide the pattern. 84% of such photos are still named correctly.",
-  "A flower that is small in a wide photo is harder: 70% right instead of 95%. Move closer.",
+  "A flower that is small in a wide photo is harder: 68% right instead of 94%. Move closer.",
   "Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.",
   "The exact kind is known for 43 flowers only. Roses, orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other.",
-  "Good silk and plastic flowers look real. 54% of them were noticed, against 85% of flowers made of paper, wool, cloth, glass or metal. And 8% of real cut flowers in bouquets and vases were wrongly called artificial.",
+  "Good silk and plastic flowers look real. 51% of them were noticed, against 79% of flowers made of paper, wool, cloth, glass or metal. And 7% of real cut flowers in bouquets and vases were wrongly called artificial.",
   "Poison warnings describe the plant. They do not say anything about the one in your photo.",
   "The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself."
  ],
- "data_story": "70,297 photos of 551 flowers were collected from 17 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 30,108 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.",
- "n_rare": 119,
+ "data_story": "74,091 photos of 606 flowers were collected from 17 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 31,998 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.",
+ "n_rare": 174,
  "split": {
   "old": {
    "flowers": 137,
    "n": 5468,
-   "acc": 0.9778712509144111,
+   "acc": 0.9775054864667154,
    "top3": 0.9899414776883687
   },
   "new": {
    "flowers": 130,
    "n": 1156,
-   "acc": 0.9602076124567474,
-   "top3": 0.9878892733564014
+   "acc": 0.9593425605536332,
+   "top3": 0.986159169550173
   },
   "more": {
-   "flowers": 284,
-   "n": 1794,
-   "acc": 0.9169453734671126,
-   "top3": 0.9671125975473801
+   "flowers": 339,
+   "n": 2321,
+   "acc": 0.9215855234812581,
+   "top3": 0.966824644549763
   }
  },
  "app_split": {
@@ -386,13 +386,13 @@
     "n": 103,
     "right": 0.9320388349514563,
     "refused": 0.009708737864077669,
-    "unsure": 0.05825242718446602
+    "unsure": 0.06796116504854369
    },
    "grey": {
     "n": 137,
-    "right": 0.9416058394160584,
+    "right": 0.9343065693430657,
     "refused": 0.0,
-    "unsure": 0.06569343065693431
+    "unsure": 0.058394160583941604
    },
    "negative": {
     "n": 137,
@@ -402,9 +402,9 @@
    },
    "photo": {
     "n": 411,
-    "right": 0.975669099756691,
-    "refused": 0.0072992700729927005,
-    "unsure": 0.012165450121654502
+    "right": 0.9781021897810219,
+    "refused": 0.0024330900243309003,
+    "unsure": 0.014598540145985401
    },
    "upside_down": {
     "n": 137,
@@ -430,128 +430,132 @@
     "n": 130,
     "right": 0.9076923076923077,
     "refused": 0.0,
-    "unsure": 0.1076923076923077
+    "unsure": 0.11538461538461539
    },
    "blue": {
     "n": 130,
-    "right": 0.8769230769230769,
-    "refused": 0.0,
-    "unsure": 0.09230769230769231
+    "right": 0.8692307692307693,
+    "refused": 0.007692307692307693,
+    "unsure": 0.1
    },
    "grey": {
     "n": 130,
-    "right": 0.823076923076923,
-    "refused": 0.03076923076923077,
+    "right": 0.8153846153846154,
+    "refused": 0.038461538461538464,
     "unsure": 0.08461538461538462
    },
    "negative": {
     "n": 130,
-    "right": 0.9307692307692308,
+    "right": 0.9230769230769231,
     "refused": 0.015384615384615385,
-    "unsure": 0.0
+    "unsure": 0.015384615384615385
    },
    "photo": {
     "n": 1156,
-    "right": 0.9420415224913494,
-    "refused": 0.01124567474048443,
+    "right": 0.9385813148788927,
+    "refused": 0.010380622837370242,
     "unsure": 0.023356401384083045
    },
    "upside_down": {
     "n": 130,
-    "right": 0.8769230769230769,
-    "refused": 0.007692307692307693,
-    "unsure": 0.06153846153846154
+    "right": 0.8692307692307693,
+    "refused": 0.015384615384615385,
+    "unsure": 0.07692307692307693
    },
    "yellow": {
     "n": 130,
-    "right": 0.8923076923076924,
+    "right": 0.8769230769230769,
     "refused": 0.007692307692307693,
-    "unsure": 0.08461538461538462
+    "unsure": 0.07692307692307693
    }
   },
   "more": {
    "bad_crop": {
-    "n": 286,
-    "right": 0.8321678321678322,
-    "refused": 0.038461538461538464,
-    "unsure": 0.07692307692307693
+    "n": 343,
+    "right": 0.8309037900874635,
+    "refused": 0.037900874635568516,
+    "unsure": 0.06997084548104957
    },
    "black": {
-    "n": 291,
-    "right": 0.7285223367697594,
-    "refused": 0.006872852233676976,
-    "unsure": 0.06529209621993128
+    "n": 349,
+    "right": 0.7220630372492837,
+    "refused": 0.0028653295128939827,
+    "unsure": 0.07736389684813753
    },
    "blue": {
-    "n": 288,
-    "right": 0.7604166666666666,
-    "refused": 0.003472222222222222,
-    "unsure": 0.13194444444444445
+    "n": 345,
+    "right": 0.7681159420289855,
+    "refused": 0.002898550724637681,
+    "unsure": 0.14782608695652175
    },
    "grey": {
-    "n": 284,
-    "right": 0.7394366197183099,
-    "refused": 0.014084507042253521,
-    "unsure": 0.08098591549295775
+    "n": 341,
+    "right": 0.7448680351906158,
+    "refused": 0.017595307917888565,
+    "unsure": 0.08504398826979472
    },
    "negative": {
-    "n": 286,
-    "right": 0.8741258741258742,
-    "refused": 0.01048951048951049,
-    "unsure": 0.08391608391608392
+    "n": 343,
+    "right": 0.8746355685131195,
+    "refused": 0.011661807580174927,
+    "unsure": 0.08163265306122448
    },
    "photo": {
-    "n": 1794,
-    "right": 0.8890746934225195,
-    "refused": 0.020624303232998884,
-    "unsure": 0.06911928651059086
+    "n": 2237,
+    "right": 0.8904783191774698,
+    "refused": 0.018775145283862316,
+    "unsure": 0.06258381761287439
    },
    "upside_down": {
-    "n": 288,
-    "right": 0.8333333333333334,
-    "refused": 0.024305555555555556,
-    "unsure": 0.09027777777777778
+    "n": 345,
+    "right": 0.8347826086956521,
+    "refused": 0.020289855072463767,
+    "unsure": 0.08695652173913043
    },
    "yellow": {
-    "n": 291,
-    "right": 0.7731958762886598,
-    "refused": 0.013745704467353952,
-    "unsure": 0.09278350515463918
+    "n": 349,
+    "right": 0.7736389684813754,
+    "refused": 0.008595988538681949,
+    "unsure": 0.09169054441260745
    }
   }
  },
- "photo_credits": "Sample photos from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat. Sample photos from Wikimedia Commons: Stargazer lily by Jim Evans (CC BY-SA 4.0), peonies in a vase by Alisa Anton (CC0), paper flowers by Orin Zebest (CC BY 2.0), wool roses by The open draft (CC BY-SA 4.0). All other photos from both sites are listed with their authors in train/photo_credits.csv and train/photo_credits_commons.csv.",
+ "photo_credits": "Sample photos from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, Medusa orchid by jonleebotany (CC0). Sample photos from Wikimedia Commons: Darth Vader flower by Hyo-tan (CC BY-SA 4.0), Queen of the Andes by Pepe Roque (CC BY-SA 3.0), Peruvian giant slipper by Achamore (CC0), Stargazer lily by Jim Evans (CC BY-SA 4.0), peonies in a vase by Alisa Anton (CC0), paper flowers by Orin Zebest (CC BY 2.0), wool roses by The open draft (CC BY-SA 4.0). All other photos from both sites are listed with their authors in train/photo_credits.csv and train/photo_credits_commons.csv.",
  "exact": {
   "groups": 43,
   "kinds": 206,
   "n": 880,
-  "group": 0.8715909090909091,
-  "n_named": 651,
-  "named": 0.7397727272727272,
-  "right": 0.9231950844854071,
+  "group": 0.8704545454545455,
+  "n_named": 642,
+  "named": 0.7295454545454545,
+  "right": 0.926791277258567,
   "lily": {
    "n": 152,
-   "named": 0.7960526315789473,
-   "right": 0.9256198347107438
+   "named": 0.7631578947368421,
+   "right": 0.9396551724137931
   }
  },
  "scene": {
-  "photos": 2436,
-  "n_made": 488,
-  "made_found": 0.7069672131147541,
-  "n_hand": 266,
-  "hand_found": 0.849624060150376,
-  "n_plastic": 222,
-  "plastic_found": 0.536036036036036,
-  "plastic_doubt": 0.7162162162162162,
+  "photos": 3661,
+  "n_made": 593,
+  "made_found": 0.6644182124789207,
+  "n_hand": 327,
+  "hand_found": 0.7889908256880734,
+  "n_plastic": 266,
+  "plastic_found": 0.5112781954887218,
+  "plastic_doubt": 0.650375939849624,
   "n_real": 4061,
   "real_called_made": 0.004186161044077813,
-  "n_bouquet": 545,
-  "bouquet_called_made": 0.08440366972477065,
-  "n_vase": 331,
-  "vase_found": 0.8882175226586103,
-  "n_empty": 544,
-  "empty_found": 0.9871323529411765,
-  "wrong_vase": 0.0017237133710908644
+  "n_bouquet": 774,
+  "bouquet_called_made": 0.06589147286821706,
+  "n_vase": 615,
+  "vase_found": 0.8975609756097561,
+  "n_empty": 601,
+  "empty_found": 0.9700499168053245,
+  "wrong_vase": 0.0019699581383895593,
+  "n_picture": 980,
+  "picture_found": 0.9683673469387755,
+  "n_things": 624,
+  "things_called_made": 0.022435897435897436
  }
 }

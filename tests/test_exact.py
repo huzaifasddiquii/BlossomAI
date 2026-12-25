@@ -56,7 +56,8 @@ def test_vases(engine, photo, name, vase, material):
     assert s["vase"] == vase and s["material"] == material
 
 
-@pytest.mark.parametrize("name", ["lotus.jpg", "lotus_yellow.jpg", "hibiscus_upside_down.jpg", "sunflower_cut.jpg", "gloriosa.jpg", "white_bat_flower.jpg", "brahma_kamal.jpg", "flying_duck_orchid.jpg", "happy_alien.jpg"])
+@pytest.mark.parametrize("name", ["lotus.jpg", "lotus_yellow.jpg", "hibiscus_upside_down.jpg", "sunflower_cut.jpg", "gloriosa.jpg", "white_bat_flower.jpg", "brahma_kamal.jpg", "flying_duck_orchid.jpg", "happy_alien.jpg",
+                                  "darth_vader.jpg", "queen_of_andes.jpg", "medusa_orchid.jpg", "giant_slipper.jpg"])
 def test_real_flowers_are_not_called_handmade(engine, photo, name):
     s = engine.analyse(photo(name))["scene"]
     assert s["material"] is None and not s["vase"]
@@ -75,6 +76,8 @@ def test_words_for_the_scene():
     assert words(vase=True, material="plastic")[0] == "Flower vase with artificial flowers"
     assert words(material="cloth")[0] == "Handmade flowers"
     assert "may be artificial" in words(vase=True, maybe=True)[1]
+    assert words(vase=True, picture=True)[0] == "A picture of a flower vase" and "painting" in words(vase=True, picture=True)[1]
+    assert words(picture=True)[0] == "A picture of a flower"
 
 
 def test_painting_a_lotus_does_not_change_its_kind(engine, photo):

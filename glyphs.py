@@ -568,6 +568,17 @@ def angel(a, b, c, n=0):
     return s + f"<path d='M-3,-24 C-4,8 -10,28 -24,48 M0,-24 V52 M3,-24 C4,8 10,28 24,48' stroke='{b}' stroke-width='1.6' fill='none'/>" + _p("M-8,-20 C-12,-40 -6,-50 0,-52 C6,-50 12,-40 8,-20 Q0,-14 -8,-20Z", LEAF, LEAF2)
 
 
+def poker(a, b, c, n=0):
+    s = f"<path d='M0,60 V10' stroke='{LEAF2}' stroke-width='4' stroke-linecap='round'/><path d='M0,-60 C8,-42 15,-26 17,-8 H-17 C-15,-26 -8,-42 0,-60Z' fill='{dark(b, .2)}'/>"
+    for k in range(8):                                         # buds: a dense red cone
+        y, w, m = -55 + k * 6, 1.5 + k * 1.9, 1 + k // 2
+        s += "".join(f"<ellipse cx='{(2 * i - m + 1) * w / max(1, m - 1) if m > 1 else 0:.1f}' cy='{y:.1f}' rx='3' ry='4.2' fill='{light(b, .12)}'/>" for i in range(m))
+    for k in range(5):                                         # open flowers below
+        y, m = -8 + k * 8, 3 + k % 2
+        s += "".join(f"<g transform='translate({(2 * i - m + 1) * (5.4 if m > 3 else 6.6):.1f} {y})'>" + "".join(f"<circle cx='{4 * x:.1f}' cy='{4 * z:.1f}' r='2.9' fill='{a}'/>" for x, z in ((0, -1), (.95, -.3), (.6, .8), (-.6, .8), (-.95, -.3))) + f"<circle r='1.7' fill='{c}'/></g>" for i in range(m))
+    return s
+
+
 SPEC = {
     "lotus": (lotus, "#f08bb4", "#3b8a5a", Y), "water_lily": (waterlily, "#c77fd6", W, Y), "rose": (rose, "#d3214b", W, Y), "wild_rose": (notched, "#f4a6c1", "#fff3c4", Y),
     "marigold": (pompom, "#f58a07", "#ffc22e", Y), "hibiscus": (trumpet, "#dc2340", "#8f1030", Y), "sunflower": (sunflower, "#fbb917", Y, "#5b3218"), "frangipani": (pinwheel, "#fffaf0", "#ffd23f", "#f5a300"),
@@ -677,7 +688,27 @@ SPEC = {
     "pink_sorrel": (five, "#e58ac4", "#d9e6b0", "#b04f8f"), "phacelia": (spiky, "#8a86e0", "#c3c0f5", "#5a55b8"), "baby_blue_eyes": (five, "#6fa8f0", "#ffffff", "#2a3f8a"), "clarkia": (poppy, "#ee7fb4", "#c21e5a", "#fbe3ee", 4),
     "flax": (five, "#8fb3f2", "#4a6fd0", "#f3f7ff"), "butterfly_flower": (orchid, "#ee7fb8", "#f7d34a", "#8a1f5a"), "nemesia": (mouths, "#f2703a", "#fbe27a", "#e23a5a"), "wishbone_flower": (mouths, "#5a3fc0", "#cfd6fb", "#f7d34a"),
     "angelonia": (raceme_up, "#9a5fd6", "#9a5fd6", "#f3e3fb"), "fan_flower": (shuttle, "#7a6fe0", "#ffffff", "#f7d34a"), "prickly_poppy": (poppy, "#f9d01c", "#a8b84a", "#f2b10e", 6), "lesser_celandine": (daisy, "#fbd21c", "#e8b80e", "#c9a21a", 10),
-    "pimpernel": (five, "#ee5a2f", "#a82a6a", "#a82a6a"), "sweet_violet": (orchid, "#5a35b0", "#4a2a9a", "#ffffff"), "mullein": (spike, "#f9d42a", "#fbe58a", "#e8800e", 8), "toadflax": (mouths, "#f7e06a", "#f28a1c", "#fbf0b0")
+    "pimpernel": (five, "#ee5a2f", "#a82a6a", "#a82a6a"), "sweet_violet": (orchid, "#5a35b0", "#4a2a9a", "#ffffff"), "mullein": (spike, "#f9d42a", "#fbe58a", "#e8800e", 8), "toadflax": (mouths, "#f7e06a", "#f28a1c", "#fbf0b0"),
+    # 55 more rare flowers
+    "kokio": (pinwheel, "#d9301f", "#a81f16", "#f2b33a"), "eurasian_ghost_orchid": (ghost, "#f6ecc9", "#d9a7a0", "#e7a9bd"), "blushing_bride": (lotus, "#fdf4f4", "#f2b9c6", "#e58aa4"),
+    "red_vanda": (raceme, "#e0301f", "#f0701f", "#f7c23a"), "butterfly_orchid": (orchid, "#b5541c", "#f6c52a", "#8a3414"), "cobra_plant": (pitcher, "#9bbf4e", "#b3322e", "#d9c95a"),
+    "ramonda": (five, "#8c6fd6", "#f2a91c", "#f7d34a"), "turquoise_ixia": (star, "#4fc3ad", "#3a1440", "#f2d34a", 6), "peacock_moraea": (iris, "#b9a2e6", "#1f7f8f", "#f2c33a"),
+    "paintbrush_lily": (tulip, "#d9251f", "#e8452f", "#f7c52a"), "lifesaver_plant": (rafflesia, "#e3c163", "#a3222a", "#7a1420"), "kaka_beak": (flame, "#dd2a22", "#f0564a", "#8f1518"),
+    "chilean_firebush": (spiky, "#e2321c", "#f0642a", "#f9c33a"), "red_jade_vine": (raceme, "#ea3b1c", "#f0642a", "#b3240f"), "napoleons_hat": (crown, "#f3d9a6", "#a8323a", "#7a1f2a"),
+    "hammer_orchid": (duck, "#6a1f2a", "#8f9a4a", "#a8503a"), "greenhood": (hood, "#a9c77a", W, "#7a4a2a"), "helmet_orchid": (hood, "#6a1f3a", "#f3e3ea", "#3a0f20"),
+    "dead_horse_arum": (hood, "#b5616b", "#f0c9c3", "#6a2a35"), "himalayan_mayapple": (tulip, "#f7d3df", W, "#f2c33a"), "himalayan_paris": (star, "#8fb356", "#d9c93a", "#6a2a5a"),
+    "amazon_lily": (star, W, "#d9e6a0", "#f2c33a", 6), "fairy_lantern": (lantern, "#f2a24a", "#c9502a", "#f7dd9a"), "lousewort": (mouths, "#d9619f", W, "#a8336f"),
+    "bomarea": (crown_bells, "#ee6a2a", "#f7b53a", "#7a2a1a"), "devils_claw": (spiky, "#c9a6e0", "#4a1f6a", "#e9d9f3"), "snowbell": (bells, "#8a70d6", "#b9a6ec", "#f3ecff"),
+    "tiger_orchid": (orchid, "#e9c23a", "#7a3414", "#f7e9b0"), "fire_lily": (lily, "#e2341f", "#e2341f", "#f7c52a"), "cardwell_lily": (umbel, W, "#f7ecb0", "#f2c33a", 5),
+    "uncarina": (trumpet, "#f8c21c", "#e9a80e", "#5a1a3a"), "hoodia": (notched, "#d99a86", "#a8574a", "#6a2a24"), "hedgehog_lily": (puff, W, "#f3dfe6", "#e2c23a"),
+    "harlequin_flower": (star, "#ee4a2a", "#f7cf2c", "#2a1016", 6), "cape_cowslip": (bells, "#f7b81c", "#e2412a", "#5fa04a"), "incarvillea": (trumpet, "#e0569a", "#c23a80", "#f7d34a"),
+    "wild_ginger": (tulip, "#6a2a35", "#d9b8a8", "#3a1018"), "glaucidium": (poppy, "#c9a9e2", "#f2c33a", "#8fae4a"), "brunsvigia": (umbel, "#ee6f97", "#d9306a", "#f7d34a", 6),
+    "donkey_orchid": (orchid, "#f7c52a", "#8a3f1c", "#d9861c"), "rats_tail": (mouths, "#d9232a", "#f7e27a", "#8f1420"), "bearded_orchid": (bee, "#a9b86a", "#a8263f", "#5a2a18"),
+    "tongue_orchid": (flame, "#c9412a", "#e8923a", "#7a1f1a"), "kovachii": (slipper, "#d63fa0", "#8f1f6a", "#f7e9f3"), "gold_of_kinabalu": (slipper, "#e9d9a0", "#8a2f22", "#f3ead0"),
+    "chilean_blue_crocus": (star, "#2457d6", W, "#f3f6ff", 6), "cabbage_on_a_stick": (star, "#f7ec9a", "#dfe08a", "#f2c33a"), "nesocodon": (bell, "#b9c4ee", "#8f9ad9", "#d3202a"),
+    "queen_of_andes": (spike, "#eef0cf", "#9aa86a", "#f0b43a", 13), "darth_vader": (pipe, "#7a1626", "#f3e6dc", "#3a0a14"), "medusa_orchid": (threads, "#fbf7e6", "#efe3b8", "#d9a83a"),
+    "dancing_girls": (trousers, "#fdf3f7", "#f3c6d9", "#f2d34a"), "poker_primrose": (poker, "#a67be0", "#d9264a", "#f7e9ff"), "candy_cane_sorrel": (pinwheel, W, "#e0304a", "#f7d34a"),
+    "mirror_orchid": (bee, "#a9b86a", "#3a5fc9", "#6a2a1a"),
 }
 
 

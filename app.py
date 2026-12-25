@@ -32,6 +32,7 @@ SAMPLES = [("lotus.jpg", "A lotus"), ("lotus_yellow.jpg", "The same lotus, paint
            ("sunflower_cut.jpg", "Half a sunflower"), ("krishna_kamal_bw.jpg", "Krishna Kamal, no colour"), ("several_flowers.jpg", "Several flowers together"),
            ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower"),
            ("white_bat_flower.jpg", "White bat flower"), ("flying_duck_orchid.jpg", "Flying duck orchid"), ("brahma_kamal.jpg", "Brahma Kamal"), ("happy_alien.jpg", "Happy aliens"),
+           ("darth_vader.jpg", "Darth Vader flower"), ("queen_of_andes.jpg", "Queen of the Andes"), ("medusa_orchid.jpg", "Medusa orchid"), ("giant_slipper.jpg", "Peruvian giant slipper"),
            ("oriental_lily.jpg", "Which lily is it?"), ("vase_real.jpg", "Real flowers in a vase"), ("vase_paper.jpg", "Paper flowers in a vase"), ("crochet_roses.jpg", "Roses made of wool")]
 
 
@@ -100,8 +101,8 @@ with right:
     ui.show("<style>" + "".join(f".stApp .st-key-samples .st-key-s{i} button{{background-image:url({tile(f)})!important}}" for i, (f, _) in enumerate(SAMPLES)) + "</style>")
     with st.container(key="samples"):
         for r in range(len(SAMPLES) // 4):
-            if r > 1:
-                ui.show(f"<p style='margin:4px 0 2px;font-weight:600'>{('Or with a rare one', 'Or an exact name, a vase, a handmade flower')[r - 2]}</p>")
+            if r in (2, 4):
+                ui.show(f"<p style='margin:4px 0 2px;font-weight:600'>{'Or with a rare one' if r == 2 else 'Or an exact name, a vase, a handmade flower'}</p>")
             for c, i in zip(st.columns(4, gap="small"), range(4 * r, 4 * r + 4)):
                 f, name = SAMPLES[i]
                 c.button(name, key=f"s{i}", on_click=pick_sample, args=(f,), type="primary" if ss.sample == f else "secondary", width="stretch")
@@ -175,6 +176,9 @@ if R["verdict"] == "not_flower" or made_up:
     elif look["vase"] and (look["holder"]["vase"] >= 0.7 or R["p_flower"] >= 0.2):
         title, text = "Flower vase", "This is a vase with flowers, but they are too small or too unclear in this photo to get a name. Move closer to one flower, or crop the photo, and try again."
         extra = dict(mark=("Vase", "FLOWERS NOT CLEAR", "#3445b4"), intro="Looked for a flower")
+        if look["picture"]:
+            title, text = ui.scene_words(look)
+            text += " The flowers in it are too unclear to get a name."
     side = min(R["image"].shape[:2])
     h, w = R["image"].shape[:2]
     ui.empty_sheet(ui.b64(cv2.resize(R["image"][(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2], (500, 500), interpolation=cv2.INTER_AREA), "JPEG"), title, text, **extra)
