@@ -32,6 +32,7 @@ Upload any photo or use the camera. The app finds the flower, cuts it out, press
 | A **flower vase** | "Flower vase with real flowers", and the name of every flower in it |
 | **Handmade or artificial** flowers | "Handmade flower vase. These are not real flowers. They look like they are made of paper", and which flower they copy |
 | A **painting** or print of flowers | "A picture of a flower vase", not a real one |
+| A flower that is **very tall or wide**, like a titan arum | It looks at the whole of it, from the skirt to the tip of the spike |
 | **Several flowers** in one photo | It picks the clearest one and lets you switch to the others |
 | A flower it **never learned** | It says so, and names it from general knowledge when it can |
 | A **cat**, a car, a cup | "This is not a photo of a flower. It looks like a cat." |
@@ -42,6 +43,7 @@ More things to play with:
 * **World map:** 1,949 dots show where the flower grows wild. Its home regions open like a flower.
 * **Share card:** a picture for WhatsApp or Instagram with the pressed flower, its name, one story and a QR code.
 * **Colour test:** paint the petals yourself and watch whether the name stays the same.
+* **Table to download:** filter the library, for example poisonous flowers in bloom in March, and get exactly those as a `.csv` or Excel file. Every row links to Wikipedia and to the plant's own page at Kew Gardens, and for every poisonous flower to the place on Wikipedia that says so.
 * **Second opinion:** when the model is not certain, the app can ask Pl@ntNet, a free research service (see below).
 
 The library holds 606 flowers: garden flowers, Indian flowers from mogra to palash, and 174 rare or unusual ones such as the bat flower, the jade vine, Rafflesia, the flying duck orchid, the Darth Vader flower and the Queen of the Andes. For each of them it shows the correct name, Hindi name, scientific name, family, season, what makes it special, uses (perfume, worship, medicine, food ...), where the name comes from, who described it and when, and a warning if it is poisonous.
@@ -54,6 +56,10 @@ The library holds 606 flowers: garden flowers, Indian flowers from mogra to pala
 <tr>
 <td><img src="assets/shot_lily.jpg" alt="An exact name"><p align="center"><sub>Not only "Lily": the exact kind, and the two that come next</sub></p></td>
 <td><img src="assets/shot_vase.jpg" alt="A flower vase"><p align="center"><sub>A flower vase: are the flowers real, and what are they?</sub></p></td>
+</tr>
+<tr>
+<td><img src="assets/shot_library.jpg" alt="The library as a list with links"><p align="center"><sub>Poisonous flowers that bloom in March, each with its proof, to download as a table</sub></p></td>
+<td><img src="assets/shot_tall.jpg" alt="A very tall flower"><p align="center"><sub>A very tall flower is seen as a whole</sub></p></td>
 </tr>
 <tr>
 <td><img src="assets/shot_decided.jpg" alt="How it decided"><p align="center"><sub>How it decided: outline, chosen flower and heatmap</sub></p></td>
@@ -116,7 +122,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2146 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2761 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
 
 ## Results
 
@@ -128,6 +134,9 @@ Tested on photos that were never used for training. Copies and near copies of th
 | ... the 137 flowers of the first version (up to 180 training photos each) | 5,468 | **97.8%** |
 | ... the 130 newer, often rare flowers (about 28 training photos each) | 1,156 | **95.9%** |
 | ... the 339 newest flowers (about 21 training photos each) | 2,321 | **92.2%** |
+| **The whole app** on a random part of these photos (before the finder learned the shapes of the whole library: 94.7%) | 1,000 | **96.1%** |
+| The whole app on 141 flowers with unusual shapes, like titan arum and kangaroo paw (before: 88.2%) | 400 | **91.8%** |
+| Flower found and outlined (before: 90.2%) | 1,000 | **99.7%** |
 | The right name is among the first three | 8,945 | **98.3%** |
 | Cross-check: 20 of the flowers, photographed for a collection that was not used to train them | 765 | **89.2%** |
 | Colours changed (painted yellow, painted blue, all colours turned) | 12,249 | **84.7%** |
@@ -162,7 +171,7 @@ Tested on photos that were never used for training. Copies and near copies of th
 | Blurred and heavily compressed | 79.9% | **84.2%** |
 | Very dark | 94.0% | **93.8%** |
 
-**The whole app**, from the photo file to the final answer, on 7,917 mixed photos: 91.5% of normal photos, 81.3% of photos painted yellow or blue, 80.3% of black and white ones, 86.8% of upside-down ones, 90.7% of negatives, 80.1% of photos with nearly black petals and 87.4% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
+**The whole app on spoiled photos**, from the photo file to the final answer, on 7,917 mixed photos and measured before the last lesson of the finder: 91.5% of normal photos, 81.3% of photos painted yellow or blue, 80.3% of black and white ones, 86.8% of upside-down ones, 90.7% of negatives, 80.1% of photos with nearly black petals and 87.4% of photos cut down to a third got the right name. It needs about 0.9 seconds per photo on two processor cores.
 
 ## From the first notebook to this app
 
@@ -254,12 +263,13 @@ flower_engine.py        the model logic, no Streamlit inside
 ui.py  glyphs.py        drawing: sheet, season wheel, 606 flower drawings
 report.py  share.py     the PDF sheet and the share card
 second_opinion.py       asks Pl@ntNet, if a key is set
+export.py               the library as a .csv or Excel table
 fresh.py                loads changed files after an update from GitHub
 data/                   facts of the 606 flowers, Kew facts of the other plants, test results
 model/                  the network in two parts, the finder, the trained heads
 train/                  photo damage, head training, add_flower.py, photo credits
 notebooks/              check of the first notebook, training step by step
-tools/                  paints the artwork of the app and the banner
+tools/                  paints the artwork of the app and the banner, checks every Wikipedia link
 tests/                  data, model and page tests
 ```
 
@@ -285,6 +295,7 @@ tests/                  data, model and page tests
 * Sample photos of vases and the lily: [Stargazer lily](https://commons.wikimedia.org/wiki/File:Lilium_Oriental_hybrid_--_Lilium_orientalis_-_%27Stargazer%27.jpg) by Jim Evans (CC BY-SA 4.0), [peonies in a vase](https://commons.wikimedia.org/wiki/File:Alisa_Anton_2016-06-20_(Unsplash).jpg) by Alisa Anton (CC0), [origami flowers](https://commons.wikimedia.org/wiki/File:Origami(Paper)_flowers.jpg) by Orin Zebest (CC BY 2.0), [woolen flowers](https://commons.wikimedia.org/wiki/File:Woolen_flowers_01.jpg) by The open draft (CC BY-SA 4.0)
 * Sample photos of rare flowers: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, all from iNaturalist, licence CC BY 4.0. Medusa orchid by jonleebotany from iNaturalist (CC0). [Darth Vader flower](https://commons.wikimedia.org/wiki/File:Jindai_Botanical_Garden_-_Aristolochia_Salvadorensis.jpg) by Hyo-tan (CC BY-SA 4.0), [Queen of the Andes](https://commons.wikimedia.org/wiki/File:Puya_raimondii_h%C3%A1bito.jpg) by Pepe Roque (CC BY-SA 3.0) and [Peruvian giant slipper](https://commons.wikimedia.org/wiki/File:Phragmipedium_kovachii_bloom.jpg) by Achamore (CC0) from Wikimedia Commons.
 * Plant names: WCVP, Royal Botanic Gardens, Kew, CC BY. Everyday words: WordNet, Princeton University.
+* The finder's outlines were drawn with the help of [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), Apache 2.0. The app itself does not contain it.
 
 ## Author
 

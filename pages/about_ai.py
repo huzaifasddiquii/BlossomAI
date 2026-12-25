@@ -36,7 +36,7 @@ ui.show(f"""<h2 style='margin-top:1rem'>How it was built</h2>
 <tr><td>A photo without a flower</td><td>Not possible</td><td>Says what it sees instead</td></tr></tbody></table>""")
 
 ui.show(f"""<h2>What happens to your photo</h2><ol class='steps'>
-<li><b>Find.</b> The app looks at the photo in four tiles and draws an outline around every flower.</li>
+<li><b>Find.</b> The app looks at the photo in four tiles and draws an outline around every flower. A very tall or wide flower gets a second look from further away, so that all of it is seen.</li>
 <li><b>Choose.</b> With several flowers it takes the one that is large, near the middle and clearly visible.</li>
 <li><b>Look.</b> TinyViT, a network that has already seen 14 million pictures, turns the flower into 576 numbers that describe its shape and pattern.</li>
 <li><b>Name.</b> Layers trained for this project compare those numbers with {P['n_classes']} flowers. During training the photos were repainted, turned grey, inverted, rotated, cropped and blurred, so colour is a poor clue and shape is a good one.</li>
@@ -72,6 +72,11 @@ for d in P["damage"]:
              f"<i class='dot plain' style='left:{at(d['plain'])}'></i><i class='dot ours' style='left:{at(d['acc'])}'></i></div><div class='vl'>{pc(d['acc'])}</div></div>")
 ticks = "".join(f"<span style='left:{at(t / 100)}'>{t}%</span>" for t in range(LOW, 101, 10))
 ui.show(f"<div class='damage' style='--step:{1000 / (100 - LOW):.3f}%'><div class='key'><span><i class='dot plain'></i>Usual training</span><span><i class='dot ours'></i>BlossomAI, trained with spoiled photos</span></div>{rows}<div class='dm ax'><div></div><div class='tr'>{ticks}</div><div></div></div></div>")
+
+G = P["finder"]
+ui.show(f"<h2>Seeing the whole flower</h2><p class='lede'>A name is only as good as the part of the photo that the app looks at. The finder first learned mostly from 102 ordinary garden flowers, and for a titan arum it saw only the skirt and not the spike. "
+        f"So it studied the outlines of {G['learned']:,} more photos from the whole library. On {G['n']:,} new photos it now finds the flower in {pc(G['found'])} (before: {pc(G['found_before'])}), and the whole app gives the right name for {pc(G['named'])} (before: {pc(G['named_before'])}). "
+        f"For the {G['flowers_hard']} flowers with unusual shapes the right names went from {pc(G['hard_before'])} to {pc(G['hard'])}.</p>")
 
 W = P["app"]
 paint = (W["yellow"]["right"] * W["yellow"]["n"] + W["blue"]["right"] * W["blue"]["n"]) / (W["yellow"]["n"] + W["blue"]["n"])

@@ -74,6 +74,23 @@ def test_the_cut_out_is_never_an_empty_page(engine, photo):
     assert (engine.cut_out(r)[..., 3] > 128).mean() > 0.2
 
 
+def test_a_very_tall_flower_is_seen_as_a_whole(engine, photo):
+    r = engine.analyse(photo("queen_of_andes.jpg"))
+    h = r["image"].shape[0]
+    assert r["found"] and r["flower"] == "queen_of_andes"
+    assert r["box"][3] - r["box"][1] > 0.6 * h                 # the spike and the leaves under it, not only one of them
+
+
+def test_a_box_grows_to_the_whole_outline_but_not_over_its_neighbour():
+    from flower_engine import FlowerEngine
+    solid = np.zeros((56, 56), np.uint8)
+    solid[4:50, 20:28] = 1                                     # one tall flower, the box holds its lower half
+    (b,), cell = FlowerEngine._whole_flower([(0.9, 150, 200, 240, 410)], solid, 8), 8
+    assert b[2] == 4 * cell and b[4] == 410
+    two = [(0.9, 150, 20, 240, 190), (0.8, 150, 210, 240, 400)]
+    assert FlowerEngine._whole_flower(two, solid, 8) == two    # two flowers that touch stay two
+
+
 def test_heatmap_and_cut_out(engine, photo):
     r = engine.analyse(photo("lotus.jpg"))
     heat = engine.heatmap(r)

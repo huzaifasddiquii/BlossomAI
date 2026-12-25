@@ -417,12 +417,78 @@ class FlowerEngine:
             if fill < 0.22 or any(iou(c[1:], q[1:]) > 0.5 or inside(c[1:], q[1:]) > 0.8 for q in keep):
                 continue
             keep.append(c)
+        if self.whole:
+            keep = self._whole_flower(keep, solid, cell)
         out = []
         for s, x0, y0, x1, y1 in keep:
             b = [np.clip((x0 - px) / k, 0, w), np.clip((y0 - py) / k, 0, h), np.clip((x1 - px) / k, 0, w), np.clip((y1 - py) / k, 0, h)]
             if b[2] - b[0] > 0.03 * w and b[3] - b[1] > 0.03 * h:
                 out.append((s, *map(float, b)))
         return out
+
+    whole = True
+
+    def _step_back(self, im, outline, boxes, f=1.28):
+        """Tall or wide flowers that fill the photo, and photos where nothing was found, get a second look from further away:
+        the photo is shown smaller, with an empty edge. What both looks see of the same flower is put together."""
+        h, w = im.shape[:2]
+        long = [b for b in boxes if max(b[3] - b[1], b[4] - b[2]) > 0.42 * max(h, w) and max(b[3] - b[1], b[4] - b[2]) > 1.45 * min(b[3] - b[1], b[4] - b[2])]
+        if boxes and not long:
+            return outline, boxes
+        H, W = round(h * f), round(w * f)
+        y, x = (H - h) // 2, (W - w) // 2
+        page = np.full((H, W, 3), 114, np.uint8)
+        page[y:y + h, x:x + w] = im
+        far, more = self.find(page, whole=False)[:2]
+        far = far[y:y + h, x:x + w]
+        more = [(b[0], max(0.0, b[1] - x), max(0.0, b[2] - y), min(float(w), b[3] - x), min(float(h), b[4] - y)) for b in more]
+        more = [b for b in more if b[3] - b[1] > 0.03 * w and b[4] - b[2] > 0.03 * h]
+        if not boxes:
+            return (far, more) if more else (outline, boxes)
+        k = 160 / max(h, w)
+        both = cv2.resize(np.maximum(outline, far), (max(2, round(w * k)), max(2, round(h * k))), interpolation=cv2.INTER_AREA) > 0.5
+        n, lab, st, _ = cv2.connectedComponentsWithStats(both.astype(np.uint8), connectivity=8)
+        out, new = outline.copy(), list(boxes)
+        for i, b in enumerate(boxes):
+            if b not in long:
+                continue
+            x0, y0, x1, y1 = [int(round(v * k)) for v in b[1:]]
+            share = np.bincount(lab[y0:y1, x0:x1].ravel(), minlength=n)
+            share[0] = 0
+            j = int(share.argmax())
+            if share[j] < 0.3 * st[j, 4]:
+                continue
+            others = [q for a, q in enumerate(boxes) if a != i and np.bincount(lab[int(q[2] * k):int(q[4] * k), int(q[1] * k):int(q[3] * k)].ravel(), minlength=n)[j] > 0.15 * st[j, 4] and inside(q[1:], b[1:]) < 0.8]
+            if others:
+                continue
+            u, v, uw, vh = st[j, :4] / k
+            new[i] = (b[0], min(b[1], u), min(b[2], v), max(b[3], min(w, u + uw)), max(b[4], min(h, v + vh)))
+            here = cv2.resize((lab == j).astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR) > 0.3
+            out[here] = np.maximum(out, far)[here]
+        keep = [b for i, b in enumerate(new) if not any(a != i and (inside(b[1:], q[1:]) > 0.85 and (q[3] - q[1]) * (q[4] - q[2]) > (b[3] - b[1]) * (b[4] - b[2])) for a, q in enumerate(new))]
+        return out, keep
+
+    @staticmethod
+    def _whole_flower(boxes, solid, cell):
+        """A box may hold only a part of a very tall or wide flower, like the skirt of a titan arum without its spike.
+        When one connected outline belongs to one box alone, the box grows until all of that outline is inside."""
+        n, lab, st, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
+        share = np.zeros((len(boxes), n))
+        for i, b in enumerate(boxes):
+            x0, y0, x1, y1 = [int(np.clip(round(v / cell), 0, solid.shape[0])) for v in b[1:]]
+            share[i] = np.bincount(lab[y0:y1, x0:x1].ravel(), minlength=n)
+        share[:, 0] = 0
+        out, gone = [], set()
+        for i, b in enumerate(boxes):
+            j = int(share[i].argmax())
+            rivals = [k for k in range(len(boxes)) if k != i and share[k, j] >= 0.15 * st[j, 4]]
+            same = [k for k in rivals if inside(boxes[k][1:], b[1:]) > 0.5 and share[k, j] < share[i, j]]      # mostly in this box already: a second guess at the same flower
+            if i not in gone and share[i, j] > 0.3 * st[j, 4] and len(same) == len(rivals):
+                x, y, w, h = st[j, :4] * cell
+                b = (b[0], min(b[1], x), min(b[2], y), max(b[3], x + w), max(b[4], y + h))
+                gone.update(same)
+            out.append(b)
+        return [b for i, b in enumerate(out) if i not in gone]
 
     def _view(self, im, outline, boxes, i, margin):
         """224 x 224 close-up of flower i. Petals of its neighbours are blurred away, so that they cannot confuse the name."""
@@ -449,6 +515,8 @@ class FlowerEngine:
         h, w = im.shape[:2]
         step(0)
         outline, boxes, whole, big7 = self.find(im)
+        if self.whole:
+            outline, boxes = self._step_back(im, outline, boxes)
         every, boxes = boxes, boxes[:6]
         step(1)
         whole_box = (1.0, 0.0, 0.0, float(w), float(h))
@@ -707,32 +775,41 @@ class FlowerEngine:
         im, m = r["image"], self.main_mask(r)
         h, w = im.shape[:2]
         x0, y0, x1, y1 = r["box"]
-        mx, my = 0.06 * (x1 - x0), 0.06 * (y1 - y0)
+        side, slim = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
+        tall = side > 0.42 * max(h, w) and side > 1.3 * slim and len(r["boxes"]) == 1      # the edge may still run past the box
+        mx, my = (0.1 * side, 0.1 * side) if tall else (0.06 * (x1 - x0), 0.06 * (y1 - y0))
         x0, y0, x1, y1 = int(max(0, x0 - mx)), int(max(0, y0 - my)), int(min(w, x1 + mx)), int(min(h, y1 + my))
         c, a = im[y0:y1, x0:x1], m[y0:y1, x0:x1]
         k = min(1.0, 300 / max(c.shape[:2]))
         s = cv2.resize(c, (max(2, round(c.shape[1] * k)), max(2, round(c.shape[0] * k))), interpolation=cv2.INTER_AREA)
         q = cv2.resize(a, (s.shape[1], s.shape[0]), interpolation=cv2.INTER_AREA)
-        g = np.full(q.shape, cv2.GC_PR_BGD, np.uint8)
-        g[q > 0.45] = cv2.GC_PR_FGD
-        g[q > 0.93] = cv2.GC_FGD
-        g[q < 0.06] = cv2.GC_BGD
         fine = (q > 0.5).astype(np.uint8)
-        if (g == cv2.GC_FGD).sum() > 50 and (g == cv2.GC_BGD).sum() > 50:
+        wide = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(3, int(0.09 * max(q.shape))) + 1,) * 2)
+        for grow in ([True, False] if tall else [False]):
+            g = np.full(q.shape, cv2.GC_PR_BGD, np.uint8)
+            g[q > 0.45] = cv2.GC_PR_FGD
+            g[q > 0.93] = cv2.GC_FGD
+            far = q < 0.06
+            if grow:                                        # near the outline the colours decide, so that a tip or a rim is not cut off
+                far &= cv2.dilate((q > 0.5).astype(np.uint8), wide) == 0
+            g[far] = cv2.GC_BGD
+            if (g == cv2.GC_FGD).sum() <= 50 or (g == cv2.GC_BGD).sum() <= 50:
+                continue
             try:
                 bg, fg = np.zeros((1, 65)), np.zeros((1, 65))
                 cv2.grabCut(cv2.cvtColor(s, cv2.COLOR_RGB2BGR), g, None, bg, fg, 3, cv2.GC_INIT_WITH_MASK)
-                t = ((g == cv2.GC_FGD) | (g == cv2.GC_PR_FGD)).astype(np.uint8)
-                t = cv2.morphologyEx(t, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-                n, lab, st, _ = cv2.connectedComponentsWithStats(t, connectivity=8)
-                if n > 1:                                   # drop crumbs
-                    big = st[1:, 4].max()
-                    t = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 0.08 * big]).astype(np.uint8)
-                both = (t & fine).sum() / max(1, (t | fine).sum())
-                if both > 0.55:
-                    fine = t
             except cv2.error:
-                pass
+                continue
+            t = ((g == cv2.GC_FGD) | (g == cv2.GC_PR_FGD)).astype(np.uint8)
+            t = cv2.morphologyEx(t, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            n, lab, st, _ = cv2.connectedComponentsWithStats(t, connectivity=8)
+            if n > 1:                                       # drop crumbs
+                big = st[1:, 4].max()
+                t = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 0.08 * big]).astype(np.uint8)
+            both = (t & fine).sum() / max(1, (t | fine).sum())
+            if both > 0.55 and (not grow or t.sum() < 1.4 * fine.sum()):       # much more than the outline would be the ground behind it
+                fine = t
+                break
         if fine.mean() < 0.03:                              # no clear outline: keep the photo as it is, never an empty page
             fine[:] = 1
         k2 = size / max(c.shape[:2])

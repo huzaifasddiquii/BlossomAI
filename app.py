@@ -5,6 +5,7 @@ The model logic lives in flower_engine.py, the drawing in ui.py, the PDF in repo
 """
 import datetime
 import hashlib
+import inspect
 import os
 
 import cv2
@@ -79,11 +80,15 @@ with facts:
 
 # ---------------------------------------------------------------- photo in
 ui.show("<h2>Show it a flower</h2>")
+wide = st.empty()                                  # the camera gets the full width of the page, so that a tall flower fits in
 left, right = st.columns([1, 1.32], gap="large")
 with left:
     up = st.file_uploader("Your photo (JPG, PNG or WEBP)", type=["jpg", "jpeg", "png", "webp", "bmp", "heic", "heif"], key=f"up{ss.up_key}", on_change=forget_sample)
     if st.toggle("Use the camera", key=f"cam_on{ss.up_key}"):
-        shot = st.camera_input("Take a photo", key=f"cam{ss.up_key}", on_change=forget_sample, label_visibility="collapsed")
+        sharp = {"resolution": "1080p"} if "resolution" in inspect.signature(st.camera_input).parameters else {}       # older Streamlit takes the photo only as large as the box
+        with wide.container(key="camera"):
+            shot = st.camera_input("Take a photo", key=f"cam{ss.up_key}", on_change=forget_sample, label_visibility="collapsed", **sharp)
+        ui.show("<p class='soft' style='margin:0'>Step back until the whole flower is in the picture. On a phone, Upload and then Camera takes an even larger photo.</p>")
         up = shot or up
     if up is not None and not ss.sample:
         mark = hashlib.md5(up.getvalue()).hexdigest()
@@ -303,6 +308,7 @@ card_button(b4, f["name"], f["hindi"], f["sci"], f"Blooms: {f['season']}", f["ab
 b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"blossomai_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
 b2.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
 b3.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
+ui.sources(f)
 
 every_flower()
 
