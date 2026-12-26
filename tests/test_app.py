@@ -33,7 +33,7 @@ def test_start_page():
 
 @pytest.mark.parametrize("button, words", [("The same lotus, painted yellow", ["<h2>Sacred Lotus</h2>", "Nelumbo nucifera"]), ("Not a flower", ["NO FLOWER HERE", "This is not a photo of a flower"]),
                                            ("A poisonous one", ["Very poisonous"]), ("Several flowers together", ["kinds of flower in this photo"]),
-                                           ("Which lily is it?", ["<h2>Oriental Lily</h2>", "Which lily is it?"]), ("Real flowers in a vase", ["Flower vase with real flowers"]),
+                                           ("Which lily is it?", ["<h2>Oriental Lily</h2>", "Which lily is it?"]), ("Real flowers in a vase", ["with real flowers"]),
                                            ("Paper flowers in a vase", ["Handmade flower vase", "made of paper"]), ("Roses made of wool", ["Handmade flowers", "cloth or yarn"]),
                                            ("White bat flower", ["<h2>White Bat Flower</h2>", "Tacca integrifolia", "Rare or unusual"])])
 def test_sample_photos(button, words):

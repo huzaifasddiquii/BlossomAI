@@ -246,7 +246,7 @@ def card_button(col, name, second, sci, blooms, story):
     col.download_button("Share card", lambda: share_card(name, second, sci, blooms, story, cut, night), file_name="blossomai_card.png", mime="image/png", width="stretch", on_click="ignore", help="A picture for WhatsApp or Instagram")
 
 
-ui.scene(R["scene"], len(R["every"]))
+ui.scene(R["scene"], len(R["every"]), "bunch" in R)
 # ---------------------------------------------------------------- a flower from outside the library
 if R["source"] == "outside":
     p = R["other"]
@@ -257,7 +257,7 @@ if R["source"] == "outside":
     b1, b2, b3, _ = st.columns([1, 1.2, .8, .6])
     card_button(b3, p["name"], "", p["sci"], "", f"A plant from {p['native']}." if p["native"] else "")
     b1.link_button("Read on Wikipedia", ui.wiki_url(p) if p["sci"] else ui.wiki_url(dict(sci=p["name"])), width="stretch")
-    b2.link_button("Check with Kew Gardens", ui.kew_url(p) if p["sci"] else ui.kew_url(dict(sci=p["name"])), width="stretch")
+    b2.link_button("Check the name at Kew", ui.kew_url(p) if p["sci"] else ui.kew_url(dict(sci=p["name"])), width="stretch")
     w = ui.wiki_summary(p["sci"] or p["name"])
     if w:
         ui.show(f"<h2>What Wikipedia says</h2><p class='lede' style='color:var(--ink)'>{ui.esc(w[0])}</p><p class='soft'>Text from <a href='{w[1]}' target='_blank'>Wikipedia</a>, licence CC BY-SA 4.0.</p>")
@@ -307,7 +307,7 @@ b1, b4, b2, b3 = st.columns([1.35, .8, 1, 1.2])
 card_button(b4, f["name"], f["hindi"], f["sci"], f"Blooms: {f['season']}", f["about"][0])
 b1.download_button("Download this sheet (PDF)", build_sheet(f, R, source), file_name=f"blossomai_{f['id']}.pdf", mime="application/pdf", type="primary", width="stretch", on_click="ignore")
 b2.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
-b3.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
+b3.link_button("Check the name at Kew", ui.kew_url(f), width="stretch")
 ui.sources(f)
 
 every_flower()

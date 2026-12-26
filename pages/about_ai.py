@@ -41,7 +41,7 @@ ui.show(f"""<h2>What happens to your photo</h2><ol class='steps'>
 <li><b>Look.</b> TinyViT, a network that has already seen 14 million pictures, turns the flower into 576 numbers that describe its shape and pattern.</li>
 <li><b>Name.</b> Layers trained for this project compare those numbers with {P['n_classes']} flowers. During training the photos were repainted, turned grey, inverted, rotated, cropped and blurred, so colour is a poor clue and shape is a good one.</li>
 <li><b>Look closer.</b> {P['exact']['groups']} flowers have exact kinds, {P['exact']['kinds']} in all. A layer of its own then decides which lily or which iris it is. It names a kind only when it is clear enough.</li>
-<li><b>Vase and material.</b> Two more layers look at the whole photo: are the flowers in a vase, and are they real, plastic, or made of paper, wool or glass?</li>
+<li><b>Vase and material.</b> Two more layers look at the whole photo: are the flowers in a vase, and are they real, plastic, or made of paper, wool or glass? In doubt, the app looks at up to ten close-ups from all over the bunch. The surface of the petals gives silk away, and the name of a bouquet comes from its single flowers.</li>
 <li><b>Doubt.</b> A second check asks whether the flower really belongs to the list. If not, the app says so, or names it from the general knowledge of the network.</li></ol>""")
 
 ui.show(f"""<h2>How often it is right</h2><div class='nums'>
@@ -59,7 +59,7 @@ ui.show(f"""<h2>Exact kinds, vases and handmade flowers</h2><div class='nums'>
 <div><b>{pc(X['named'])}</b><span>of photos were clear enough to get an exact kind. The others get the name of the group</span></div>
 <div><b>{pc(S['made_found'])}</b><span>of {S['n_made']} new photos of artificial or handmade flowers were noticed</span></div>
 <div><b>{pc(S['vase_found'])}</b><span>of {S['n_vase']} new photos with a flower vase were noticed</span></div></div>
-<p class='lede' style='margin-top:1.2rem'>Flowers of paper, wool, glass or metal are easier ({pc(S['hand_found'])}) than good silk and plastic ones ({pc(S['plastic_found'])}), which can look real in a photo. Only {pc(S['real_called_made'])} of {S['n_real']:,} photos of growing flowers were wrongly called artificial. For cut flowers in bouquets and vases it was {pc(S['bouquet_called_made'])}. {S['photos']:,} photos of vases, bouquets and artificial flowers from Wikimedia Commons were sorted by eye for this.</p>""")
+<p class='lede' style='margin-top:1.2rem'>Flowers of paper, wool, glass or metal are easier ({pc(S['hand_found'])}) than good silk and plastic ones ({pc(S['plastic_found'])}), which can look real in a photo. Silk flowers in a vase are the hardest: {pc(S['silk_vase'])} of {S['n_silk_vase']} got at least a \"may be artificial\" (before the second look at the surface of the petals: {pc(S['silk_vase_before'])}). Only {pc(S['real_called_made'])} of {S['n_real']:,} photos of growing flowers were wrongly called artificial. For cut flowers in bouquets and vases it was {pc(S['bouquet_called_made'])}. {S['photos']:,} photos of vases, bouquets and artificial flowers from Wikimedia Commons were sorted by eye for this.</p>""")
 
 ui.show(f"<h2>The damage test</h2><p class='lede'>{P['damage'][0]['n']:,} test photos with a confirmed label, each damaged in {len(P['damage']) - 1} ways. The usual training breaks when the colours change. Training with spoiled photos keeps the name.</p>")
 LOW = 10 * int(10 * min(min(d["plain"], d["acc"]) for d in P["damage"]))      # the scale starts here, so that the differences can be seen

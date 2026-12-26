@@ -29,7 +29,7 @@ Upload any photo or use the camera. The app finds the flower, cuts it out, press
 | A lotus painted **yellow** | Still a lotus. It also remarks that a lotus is usually pink or white |
 | A photo that is **upside down**, badly cropped, blurred or black and white | The same name |
 | A **lily**, an iris, a jasmine ... | The exact kind when the photo shows it: "Oriental Lily", not only "Lily". 206 kinds inside 43 flowers |
-| A **flower vase** | "Flower vase with real flowers", and the name of every flower in it |
+| A **flower vase** | Real or artificial flowers, or "probably real, touch one to be sure", and the names of the flowers in it |
 | **Handmade or artificial** flowers | "Handmade flower vase. These are not real flowers. They look like they are made of paper", and which flower they copy |
 | A **painting** or print of flowers | "A picture of a flower vase", not a real one |
 | A flower that is **very tall or wide**, like a titan arum | It looks at the whole of it, from the skirt to the tip of the spike |
@@ -122,7 +122,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2762 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2775 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
 
 ## Results
 
@@ -145,11 +145,12 @@ Tested on photos that were never used for training. Copies and near copies of th
 | Flowers from 25 species it never learned: noticed as unknown | 660 | **80.6%** |
 | Pictures without a flower: turned away | 514 | **97.7%** |
 | Exact kinds (206 kinds inside 43 flowers), when the app names one | 642 | **92.7%** |
-| Handmade flowers of paper, wool, cloth, glass or metal noticed | 327 | **78.9%** |
-| Plastic and silk flowers noticed | 266 | **51.1%** |
+| Handmade flowers of paper, wool, cloth, glass or metal noticed | 327 | **82.3%** |
+| Plastic and silk flowers noticed | 266 | **58.7%** |
+| Plastic and silk flowers in a vase noticed, or at least called "may be artificial" | 68 | **60.3%** |
 | Paintings and prints of flowers recognised as pictures | 980 | **96.8%** |
-| Growing flowers wrongly called artificial or handmade (lower is better) | 4,061 | **0.4%** |
-| Cut flowers in bouquets and vases wrongly called artificial or handmade (lower is better) | 774 | **6.6%** |
+| Growing flowers wrongly called artificial or handmade (lower is better) | 500 | **0.6%** |
+| Cut flowers in bouquets and vases wrongly called artificial or handmade (lower is better) | 774 | **5.7%** |
 | Flower vases noticed | 615 | **89.8%** |
 | Oxford Flowers-102, official test, same recipe with only 10 training photos per flower ([notebook 02](notebooks/02_train_the_flower_head.ipynb)) | 6,149 | **99.6%** |
 
@@ -192,6 +193,7 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
   ├─► species head ....... which of 606 flowers?          (trained here on 349,312 views)
   ├─► exact kind ......... which of 206 kinds, compared only inside the same flower
   ├─► vase and material .. in a vase? real, plastic, paper, cloth, glass or clay?
+  │                        in doubt: up to 10 close-ups of the bunch, the surface of the petals, the name flower by flower
   ├─► familiar check ..... does it really belong to the list?
   └─► general names ...... 2,820 other plants, everyday things
 ```
@@ -281,7 +283,7 @@ tests/                  data, model and page tests
 * A flower that is small in a wide photo is harder: 68% right instead of 94%. Move closer.
 * Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.
 * The exact kind is known for 43 flowers only. Roses, orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other.
-* Good silk and plastic flowers look real. 51% of them were noticed, against 79% of flowers made of paper, wool, cloth, glass or metal. And 7% of real cut flowers in bouquets and vases were wrongly called artificial.
+* Good silk and plastic flowers look real. 59% of them were noticed and another 17% got a "may be artificial", against 82% of flowers made of paper, wool, cloth, glass or metal. In a vase they are hardest: 60% of the silk bunches were noticed or doubted. And 6% of real cut flowers in bouquets and vases were wrongly called artificial.
 * Poison warnings describe the plant. They do not say anything about the one in your photo.
 * The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself.
 

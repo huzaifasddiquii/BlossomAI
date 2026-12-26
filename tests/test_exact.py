@@ -64,7 +64,7 @@ def test_real_flowers_are_not_called_handmade(engine, photo, name):
 
 
 def words(**k):
-    s = dict(vase=False, material=None, picture=False, dried=False, maybe=False)
+    s = dict(vase=False, material=None, picture=False, dried=False, maybe=False, crafted=0.05)
     s.update(k)
     return ui.scene_words(s)
 

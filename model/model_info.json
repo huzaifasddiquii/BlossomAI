@@ -1266,13 +1266,24 @@
   ],
   "vase": 0.5,
   "empty": 0.6,
-  "sure": 0.6,
-  "maybe": 0.4,
+  "sure": 0.55,
+  "maybe": 0.35,
   "dried": 0.7,
   "picture": 0.5,
   "clear": 0.75,
   "maybe_outside": 0.5,
-  "flowers": 0.2
+  "flowers": 0.2,
+  "sure_outside": 0.6,
+  "again": 0.15,
+  "looks_again": [
+   1,
+   1,
+   1.5,
+   1
+  ],
+  "looks_close": 0.35,
+  "bunch": 0.55,
+  "agree": 0.6
  },
  "exact": {
   "same": {
