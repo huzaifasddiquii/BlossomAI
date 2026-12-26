@@ -327,15 +327,53 @@ class FlowerEngine:
         o = self.embed(f) @ self.x[name + "_w"].T + self.x[name + "_b"]
         return (o * (np.asarray(weight, np.float32) / np.sum(weight))[:, None]).sum(0)
 
-    def scene(self, whole, close, wide):
+    @staticmethod
+    def _grain(f, m14):
+        """576 numbers that say what is in the picture, and 2 x 384 about its surface: a layer from the middle of the network,
+        its mean and its spread. Cloth, plastic and real petals differ there."""
+        m = m14.reshape(len(m14), m14.shape[1], m14.shape[2] * m14.shape[3])
+        return np.concatenate([f, m.mean(2), m.std(2)], 1)
+
+    def _surface(self, looks):
+        """Second opinion about the material. looks: _grain of the photo (2), the flower (2) and close-ups from all over the bunch.
+        The close-ups that look most artificial count twice: one frayed petal is enough. -> shares of the materials"""
+        x, s = self.x, self.info["scene"]
+        z = np.clip((looks - x["surface_mean"]) / x["surface_std"], -6, 6)
+        o = 0
+        for a, b, c, d in zip(x["surface_in"], x["surface_in_b"], x["surface_out"], x["surface_out_b"]):
+            h = z @ a.T + b
+            o = o + (0.5 * h * (1 + np.tanh(0.7978846 * (h + 0.044715 * h ** 3)))) @ c.T + d
+        o = o / len(x["surface_in"])
+        w = np.array((s["looks_again"] + [s["looks_close"]] * len(o))[:len(o)], np.float32)[:, None]
+        crafted = softmax(o)[:, [s["made"].index(m) for m in s["crafted"]]].sum(1)
+        worst = np.argsort(-crafted)[:max(1, round(0.3 * len(o)))]
+        return softmax(0.5 * (o * w).sum(0) / w.sum() + 0.5 * o[worst].mean(0))
+
+    def _bunch(self, f):
+        """The name of a bunch from its close-ups. Many flowers that touch look like one strange flower from further away; one by one they are clear.
+        -> chances of every flower in the half of the close-ups that shows the best name most clearly, share of the close-ups that agree"""
+        p = softmax(self.species_logits(f) / self.t["temperature"]) * np.clip(2 * sigmoid(self.flower_logit(f)), 0, 1)[:, None]
+        half = (len(p) + 1) // 2
+        j = int(np.sort(p, 0)[-half:].mean(0).argmax())
+        return p[np.argsort(-p[:, j])[:half]].mean(0), float((p.argmax(1) == j).mean())
+
+    def scene(self, whole, close, wide, closeups=None):
         """What holds the flowers, and are they real? The two looks at the whole photo decide about the vase;
-        for the material the close look at the petals counts as well. -> dict(holder, made: shares by name; vase, handmade: answers)"""
+        for the material the close look at the petals counts as well, and in doubt a second look at the surface of the petals.
+        closeups: function that returns more looks -> dict(holder, made: shares by name; vase, handmade: answers)"""
         s = self.info["scene"]
-        holder = dict(zip(s["holders"], map(float, softmax(self._share("hold", whole, [1, 1])))))
-        made = dict(zip(s["made"], map(float, softmax(self._share("made", np.concatenate([whole, close[None], wide[None]]), s["looks"])))))
+        holder = dict(zip(s["holders"], map(float, softmax(self._share("hold", whole[:, :576], [1, 1])))))
+        looks = np.concatenate([whole, close[None], wide[None]])
+        share = softmax(self._share("made", looks[:, :576], s["looks"]))
+        rows = [s["made"].index(m) for m in s["crafted"]]
+        vase = holder["vase"] >= s["vase"]
+        if closeups and (holder["vase"] >= 0.3 or share[rows].sum() >= s["again"]):
+            again = self._surface(np.concatenate([looks, closeups()]))
+            share = again if vase else (share + again) / 2
+        made = dict(zip(s["made"], map(float, share)))
         crafted = sum(made[m] for m in s["crafted"])
         best = max(s["crafted"], key=made.get)
-        vase, sure = holder["vase"] >= s["vase"], crafted >= s["sure"]
+        sure = crafted >= (s["sure"] if vase else s["sure_outside"])
         return dict(holder=holder, made=made, vase=vase, empty=holder["empty"] >= s["empty"], crafted=crafted,
                     material=None if not sure else best if made[best] >= s["clear"] * crafted else "unknown",       # surely not real, but of what?
                     maybe=not sure and crafted >= (s["maybe"] if vase else s["maybe_outside"]),
@@ -374,7 +412,7 @@ class FlowerEngine:
 
     # -------------------------------------------------- where are the flowers?
     def find(self, im, whole=True):
-        """-> outline (0..1, size of the photo), boxes [(score, x0, y0, x1, y1)], features of the whole photo, features used for the heatmap"""
+        """-> outline (0..1, size of the photo), boxes [(score, x0, y0, x1, y1)], what the whole photo looks like (see _grain), features used for the heatmap"""
         v, (px, py, k) = letterbox(im, 2 * SIZE)
         tiles = [v[:SIZE, :SIZE], v[:SIZE, SIZE:], v[SIZE:, :SIZE], v[SIZE:, SIZE:]]
         views = [centre_view(im), letterbox(im, SIZE)[0]] if whole else []
@@ -387,7 +425,7 @@ class FlowerEngine:
         big = cv2.resize(mask, (2 * SIZE, 2 * SIZE), interpolation=cv2.INTER_CUBIC)
         nh, nw = max(1, round(h * k)), max(1, round(w * k))
         outline = np.clip(cv2.resize(big[py:py + nh, px:px + nw], (w, h), interpolation=cv2.INTER_LINEAR), 0, 1)
-        return outline, self._boxes(mask, heat, size, (px, py, k), (h, w)), pooled[4:6], big7
+        return outline, self._boxes(mask, heat, size, (px, py, k), (h, w)), self._grain(pooled[4:], m14[4:]) if whole else None, big7
 
     def _boxes(self, mask, heat, size, pad, hw):
         px, py, k = pad
@@ -432,7 +470,7 @@ class FlowerEngine:
         """Tall or wide flowers that fill the photo, and photos where nothing was found, get a second look from further away:
         the photo is shown smaller, with an empty edge. What both looks see of the same flower is put together."""
         h, w = im.shape[:2]
-        long = [b for b in boxes if max(b[3] - b[1], b[4] - b[2]) > 0.42 * max(h, w) and max(b[3] - b[1], b[4] - b[2]) > 1.45 * min(b[3] - b[1], b[4] - b[2])]
+        long = [b for b in boxes if max(b[3] - b[1], b[4] - b[2]) > 0.3 * max(h, w) and max(b[3] - b[1], b[4] - b[2]) > 1.2 * min(b[3] - b[1], b[4] - b[2])]
         if boxes and not long:
             return outline, boxes
         H, W = round(h * f), round(w * f)
@@ -506,6 +544,31 @@ class FlowerEngine:
             crop = (crop * (1 - a) + cv2.GaussianBlur(crop, (0, 0), 13) * a).astype(np.uint8)
         return crop, (gx, gy, side)
 
+    @staticmethod
+    def _windows(im, outline, box, most=10):
+        """Square close-ups from all over a bunch of flowers. In a bouquet the flowers touch and become one outline;
+        each of these windows shows one or two of them. -> [224 x 224 picture]"""
+        h, w = im.shape[:2]
+        x0, y0, x1, y1 = [float(np.clip(v, 0, m)) for v, m in zip(box, (w, h, w, h))]
+        size = max(8.0, ((x1 - x0) * (y1 - y0)) ** 0.5)
+        flat = cv2.integral((outline > 0.5).astype(np.uint8))
+        found = []
+        for part in (0.42, 0.62):
+            s = max(24.0, part * size)
+            nx, ny = [max(1, int(np.ceil((b - a - s) / (0.55 * s))) + 1) for a, b in ((x0, x1), (y0, y1))]
+            for cy in np.linspace(y0 + s / 2, y1 - s / 2, ny) if ny > 1 else [(y0 + y1) / 2]:
+                for cx in np.linspace(x0 + s / 2, x1 - s / 2, nx) if nx > 1 else [(x0 + x1) / 2]:
+                    a, b = int(np.clip(cx - s / 2, 0, max(0, w - s))), int(np.clip(cy - s / 2, 0, max(0, h - s)))
+                    c, d = int(min(w, a + s)), int(min(h, b + s))
+                    full = (flat[d, c] - flat[b, c] - flat[d, a] + flat[b, a]) / max(1, (c - a) * (d - b))
+                    found.append((full, a, b, c, d))
+        half = most // 2                                    # the fullest windows, both sizes
+        n = [i for i, f in enumerate(found) if f[3] - f[1] < 0.52 * size]
+        small, large = [found[i] for i in n], [f for i, f in enumerate(found) if i not in n]
+        keep = sorted(small, reverse=True)[:most - min(half, len(large))] + sorted(large, reverse=True)[:half]
+        keep = [f for f in keep if f[0] >= 0.35] or sorted(found, reverse=True)[:2]
+        return [cv2.resize(im[b:d, a:c], (SIZE, SIZE), interpolation=cv2.INTER_AREA if c - a > SIZE else cv2.INTER_CUBIC) for _, a, b, c, d in keep]
+
     # -------------------------------------------------- the whole job
     focus = True
 
@@ -527,7 +590,7 @@ class FlowerEngine:
             geo.append(g)
         f = self.run(crops)
         gate = sigmoid(self.flower_logit(f))
-        gate_whole = sigmoid(self.flower_logit(whole))
+        gate_whole = sigmoid(self.flower_logit(whole[:, :576]))
         P = softmax(self.species_logits(f) / self.t["temperature"])
         # the main flower: large, near the middle, clearly a flower and clearly recognised
         score = []
@@ -539,7 +602,8 @@ class FlowerEngine:
         box = (boxes or [whole_box])[i][1:]
         # look at the main flower four times: close, mirrored, with some surroundings, and without colour
         views = [crops[i], crops[i][:, ::-1].copy(), self._view(im, outline, boxes or [whole_box], i, 0.45)[0], to_gray(crops[i])]
-        fm, m7, _ = self.run(views, maps=True)
+        fm, m7, m14 = self.run(views, maps=True)
+        whole, looks, near = whole[:, :576], np.concatenate([whole, self._grain(fm[[0, 2]], m14[[0, 2]])]), []
         step(2)
         feats, weight = list(fm[:3]), [1.0, 1.0, 0.7]
         if len(boxes) <= 1:                       # only one flower: the whole photo is evidence too
@@ -557,12 +621,22 @@ class FlowerEngine:
         for q, g_, p in zip(res["boxes"], gate, P):
             j = int(p.argmax())
             q.update(gate=float(g_), flower=self.classes[j], prob=float(p[j]))
-        res["scene"] = self.scene(whole, fm[0], fm[2])
+
+        def closeups():
+            near.append(self._grain(*self.run(self._windows(im, outline, box), maps=True)[::2]))
+            return near[0]
+        res["scene"] = self.scene(looks[:2], looks[2], looks[3], closeups)
         res["things"], res["seen"] = self._things(self.general_probs(whole).mean(0))
         res["other"] = other = self._outside(general, general_gray)
+        familiar = self._familiar(colour, logits_gray, general, general_gray, float(probs.max()))
+        if near and res["scene"]["vase"] and (familiar < 0 or probs.max() < self.t["sure"]):      # a bouquet without a clear name: ask its flowers one by one
+            each, agree = self._bunch(near[0][:, :576])
+            if each.max() >= max(probs.max(), self.info["scene"]["bunch"]) and agree >= self.info["scene"]["agree"]:
+                probs, familiar = each, max(familiar, 0.0)
+                res["bunch"] = agree
         order = np.argsort(-probs)
         res["top"] = [(self.classes[j], float(probs[j])) for j in order[:5]]
-        res["familiar"] = familiar = self._familiar(colour, logits_gray, general, general_gray, float(probs.max()))
+        res["familiar"], res["probs"] = familiar, probs
         # a name that is nearly certain may pass a doubtful gate, as long as the picture shows a plant
         clear = probs.max() >= 0.95 and familiar >= 0.9 and p_flower >= 0.15 and dict(res["things"]).get("a plant", 0) >= 0.5
         clear = clear or probs.max() >= 0.8 and familiar >= 0 and p_flower >= 0.2      # and so may one that also passes the other checks
@@ -770,16 +844,9 @@ class FlowerEngine:
         return sorted(out, key=lambda q: q["box"][0] + q["box"][2])
 
     # -------------------------------------------------- cut the flower out, like a pressed specimen
-    def cut_out(self, r, size=520):
-        """RGBA picture of the main flower without its background"""
-        im, m = r["image"], self.main_mask(r)
-        h, w = im.shape[:2]
-        x0, y0, x1, y1 = r["box"]
-        side, slim = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
-        tall = side > 0.42 * max(h, w) and side > 1.3 * slim and len(r["boxes"]) == 1      # the edge may still run past the box
-        mx, my = (0.1 * side, 0.1 * side) if tall else (0.06 * (x1 - x0), 0.06 * (y1 - y0))
-        x0, y0, x1, y1 = int(max(0, x0 - mx)), int(max(0, y0 - my)), int(min(w, x1 + mx)), int(min(h, y1 + my))
-        c, a = im[y0:y1, x0:x1], m[y0:y1, x0:x1]
+    @staticmethod
+    def _refine(c, a, tall):
+        """the rough outline a (0..1), drawn exactly along the edges in the picture c -> 0/1, at most 300 pixels long"""
         k = min(1.0, 300 / max(c.shape[:2]))
         s = cv2.resize(c, (max(2, round(c.shape[1] * k)), max(2, round(c.shape[0] * k))), interpolation=cv2.INTER_AREA)
         q = cv2.resize(a, (s.shape[1], s.shape[0]), interpolation=cv2.INTER_AREA)
@@ -808,8 +875,34 @@ class FlowerEngine:
                 t = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 0.08 * big]).astype(np.uint8)
             both = (t & fine).sum() / max(1, (t | fine).sum())
             if both > 0.55 and (not grow or t.sum() < 1.4 * fine.sum()):       # much more than the outline would be the ground behind it
-                fine = t
+                return t
+        return fine
+
+    def cut_out(self, r, size=520):
+        """RGBA picture of the main flower without its background"""
+        im, m = r["image"], self.main_mask(r)
+        h, w = im.shape[:2]
+        x0, y0, x1, y1 = r["box"]
+        side, slim = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
+        tall = side > 0.3 * max(h, w) and side > 1.2 * slim and len(r["boxes"]) == 1      # the edge may still run past the box
+        mx, my = (0.1 * side, 0.1 * side) if tall else (0.06 * (x1 - x0), 0.06 * (y1 - y0))
+        x0, y0, x1, y1 = int(max(0, x0 - mx)), int(max(0, y0 - my)), int(min(w, x1 + mx)), int(min(h, y1 + my))
+        first = None
+        for again in range(5 if tall else 1):               # a tip that touches the edge of the cut-out goes on behind it: take more of the photo and look again
+            c, a = im[y0:y1, x0:x1], m[y0:y1, x0:x1]
+            fine = self._refine(c, a, tall)
+            part = fine.sum() / fine.size * c.shape[0] * c.shape[1]
+            first = first or max(1.0, part)
+            step = int(0.12 * side)
+            line = max(3, round(0.012 * max(fine.shape)))
+            top, left, down, right = fine[:2].sum() > line, fine[:, :2].sum() > line, fine[-2:].sum() > line, fine[:, -2:].sum() > line
+            wider = (max(0, x0 - step * left), max(0, y0 - step * top), min(w, x1 + step * right), min(h, y1 + step * down))
+            if part > 1.6 * first or wider == (x0, y0, x1, y1):
                 break
+            seen = cv2.resize(fine.astype(np.float32), (c.shape[1], c.shape[0]), interpolation=cv2.INTER_LINEAR)
+            m = m.copy()
+            m[y0:y1, x0:x1] = np.maximum(a, 0.9 * seen)
+            x0, y0, x1, y1 = wider
         if fine.mean() < 0.03:                              # no clear outline: keep the photo as it is, never an empty page
             fine[:] = 1
         k2 = size / max(c.shape[:2])

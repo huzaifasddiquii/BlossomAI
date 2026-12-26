@@ -36,7 +36,7 @@ if chosen:
         st.query_params.clear()
         st.rerun()
     b.link_button("Read on Wikipedia", ui.wiki_url(f), width="stretch")
-    c.link_button("Check with Kew Gardens", ui.kew_url(f), width="stretch")
+    c.link_button("Check the name at Kew", ui.kew_url(f), width="stretch")
     ui.sources(f)
     ui.all_kinds(f, KINDS)
     ui.about(f, now)

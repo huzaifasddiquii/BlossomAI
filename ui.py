@@ -361,6 +361,8 @@ def scene_words(s):
         return ("Flower vase with dried flowers" if vase else "Dried flowers"), "The flowers are real, but dried."
     if s["maybe"]:
         return "Flower vase" if vase else "Real or artificial?", "The flowers may be artificial. Good silk flowers look real in a photo, so touch one to be sure."
+    if vase and s["crafted"] >= 0.15:                    # half of the real bouquets and nearly all silk ones that look real end up here
+        return "Flower vase, probably with real flowers", "The flowers look real, but good silk flowers can look the same in a photo. Touch one to be sure."
     if vase:
         return "Flower vase with real flowers", "The flowers look fresh and real."
     return None
@@ -375,14 +377,15 @@ def vase_drawing(made, vase):
             f"<path pathLength='1' d='M63,{'90' if vase else '138'}C66,72 78,64 89,53'/></g>{head(32, 47, .9, 1)}{head(89, 51, .84, 2)}{head(60, 28, 1.12, 0)}{pot}</svg>")
 
 
-def scene(s, found=0):
-    """the line above the sheet: is it a vase, and are the flowers real or made by hand?"""
+def scene(s, found=0, bunch=False):
+    """the line above the sheet: is it a vase, and are the flowers real or made by hand? bunch = the name comes from close-ups"""
     words = scene_words(s)
     if not words:
         return
     share = s["crafted"] if s["material"] else None
     many = f" The app can see {found} flowers in it." if s["vase"] and found > 1 else ""
-    show(f"<div class='scene'>{vase_drawing(bool(s['material']), s['vase'])}<div><h2>{esc(words[0])}</h2><p>{esc(words[1])}{many}{f' The app is {pct(share)} sure.' if share else ''}</p></div></div>")
+    one = " It found the name by looking at the flowers one by one." if bunch and share else " The app found the name by looking at the flowers one by one." if bunch else ""
+    show(f"<div class='scene'>{vase_drawing(bool(s['material']), s['vase'])}<div><h2>{esc(words[0])}</h2><p>{esc(words[1])}{many}{f' The app is {pct(share)} sure.' if share else ''}{one}</p></div></div>")
 
 
 def in_text(name):
@@ -569,9 +572,10 @@ def link_table(flowers):
 
 
 def sources(f):
-    """under the buttons: the name to look for at Kew, and where Wikipedia speaks of the poison"""
+    """under the buttons: what Kew has and what it does not have, the name to look for there, and where Wikipedia speaks of the poison"""
     name = f.get("link", f["sci"])
-    text = f"Kew Gardens files plants under their scientific names only. This one is <i>{esc(name)}</i> in the family {esc(f['family'])}; a search there for \"{esc(f['name'])}\" may find nothing."
+    text = (f"Kew Gardens keeps the world's list of plant names: the correct name, the family, older names and where the plant grows wild. Many of its pages have no description, so for the season, the uses and the story read this page or Wikipedia. "
+            f"Kew files plants under scientific names. This one is <i>{esc(name)}</i> in the family {esc(f['family'])}; a search there for \"{esc(f['name'])}\" may find nothing.")
     proof = proof_url(f)
     if proof:
         text += f" {_away(proof, 'See where Wikipedia says that it is not safe')}."
