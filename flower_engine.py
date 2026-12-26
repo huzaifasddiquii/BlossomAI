@@ -338,10 +338,9 @@ class FlowerEngine:
         """Second opinion about the material. looks: _grain of the photo (2), the flower (2) and close-ups from all over the bunch.
         The close-ups that look most artificial count twice: one frayed petal is enough. -> shares of the materials"""
         x, s = self.x, self.info["scene"]
-        z = np.clip((looks - x["surface_mean"]) / x["surface_std"], -6, 6)
         o = 0
-        for a, b, c, d in zip(x["surface_in"], x["surface_in_b"], x["surface_out"], x["surface_out_b"]):
-            h = z @ a.T + b
+        for mean, std, a, b, c, d in zip(*(x["surface_" + k] for k in ("mean", "std", "in", "in_b", "out", "out_b"))):
+            h = np.clip((looks - mean) / std, -6, 6) @ a.T + b
             o = o + (0.5 * h * (1 + np.tanh(0.7978846 * (h + 0.044715 * h ** 3)))) @ c.T + d
         o = o / len(x["surface_in"])
         w = np.array((s["looks_again"] + [s["looks_close"]] * len(o))[:len(o)], np.float32)[:, None]

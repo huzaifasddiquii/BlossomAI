@@ -5,7 +5,7 @@
   "train": 31998,
   "val": 3306,
   "test": 8945,
-  "collected": 74091,
+  "collected": 74337,
   "not_flowers": 7090,
   "kinds": 2810
  },
@@ -338,7 +338,13 @@
    "name": "Wikimedia Commons",
    "url": "https://commons.wikimedia.org",
    "what": "exact kinds of garden flowers, some of the rarest flowers, flower vases, paintings, artificial and handmade flowers",
-   "n": 5287
+   "n": 5347
+  },
+  {
+   "name": "Flickr and others, found with Openverse",
+   "url": "https://openverse.org",
+   "what": "silk, plastic and wooden flowers, many of them in vases",
+   "n": 154
   }
  ],
  "limits": [
@@ -348,11 +354,11 @@
   "A flower that is small in a wide photo is harder: 68% right instead of 94%. Move closer.",
   "Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.",
   "The exact kind is known for 43 flowers only. Roses, orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other.",
-  "Good silk and plastic flowers look real. 59% of them were noticed and another 17% got a \"may be artificial\", against 82% of flowers made of paper, wool, cloth, glass or metal. In a vase they are hardest: 60% of the silk bunches were noticed or doubted. And 6% of real cut flowers in bouquets and vases were wrongly called artificial.",
+  "Good silk and plastic flowers look real. 59% of them were noticed and another 18% got a \"may be artificial\", against 82% of flowers made of paper, wool, cloth, glass or metal. In a vase they are hardest: 71% of the silk bunches were noticed or doubted. And 6% of real cut flowers in bouquets and vases were wrongly called artificial.",
   "Poison warnings describe the plant. They do not say anything about the one in your photo.",
   "The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself."
  ],
- "data_story": "74,091 photos of 606 flowers were collected from 17 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 31,998 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.",
+ "data_story": "74,337 photos of 606 flowers were collected from 18 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 31,998 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.",
  "n_rare": 174,
  "split": {
   "old": {
@@ -520,7 +526,7 @@
    }
   }
  },
- "photo_credits": "Sample photos from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, Medusa orchid by jonleebotany (CC0). Sample photos from Wikimedia Commons: Darth Vader flower by Hyo-tan (CC BY-SA 4.0), Queen of the Andes by Pepe Roque (CC BY-SA 3.0), Peruvian giant slipper by Achamore (CC0), Stargazer lily by Jim Evans (CC BY-SA 4.0), peonies in a vase by Alisa Anton (CC0), paper flowers by Orin Zebest (CC BY 2.0), wool roses by The open draft (CC BY-SA 4.0). All other photos from both sites are listed with their authors in train/photo_credits.csv and train/photo_credits_commons.csv.",
+ "photo_credits": "Sample photos from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, Medusa orchid by jonleebotany (CC0). Sample photos from Wikimedia Commons: Darth Vader flower by Hyo-tan (CC BY-SA 4.0), Queen of the Andes by Pepe Roque (CC BY-SA 3.0), Peruvian giant slipper by Achamore (CC0), Stargazer lily by Jim Evans (CC BY-SA 4.0), peonies in a vase by Alisa Anton (CC0), paper flowers by Orin Zebest (CC BY 2.0), wool roses by The open draft (CC BY-SA 4.0). All other photos from both sites, and those from Flickr, are listed with their authors in train/photo_credits.csv and train/photo_credits_commons.csv.",
  "exact": {
   "groups": 43,
   "kinds": 206,
@@ -536,18 +542,18 @@
   }
  },
  "scene": {
-  "photos": 3661,
-  "n_made": 593,
-  "made_found": 0.7167,
-  "n_hand": 327,
-  "hand_found": 0.8226,
-  "n_plastic": 266,
-  "plastic_found": 0.5865,
-  "plastic_doubt": 0.7556,
+  "photos": 3875,
+  "n_made": 803,
+  "made_found": 0.6837,
+  "n_hand": 340,
+  "hand_found": 0.8176,
+  "n_plastic": 463,
+  "plastic_found": 0.5853,
+  "plastic_doubt": 0.7624,
   "n_real": 500,
-  "real_called_made": 0.006,
-  "n_bouquet": 774,
-  "bouquet_called_made": 0.0568,
+  "real_called_made": 0.008,
+  "n_bouquet": 837,
+  "bouquet_called_made": 0.0633,
   "n_vase": 615,
   "vase_found": 0.8975609756097561,
   "n_empty": 601,
@@ -557,9 +563,9 @@
   "picture_found": 0.9683673469387755,
   "n_things": 624,
   "things_called_made": 0.0071,
-  "n_silk_vase": 68,
-  "silk_vase": 0.6029,
-  "silk_vase_before": 0.3529
+  "n_silk_vase": 114,
+  "silk_vase": 0.7105,
+  "silk_vase_before": 0.4211
  },
  "finder": {
   "n": 1000,
