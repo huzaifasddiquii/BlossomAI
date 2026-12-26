@@ -628,9 +628,11 @@ class FlowerEngine:
         res["things"], res["seen"] = self._things(self.general_probs(whole).mean(0))
         res["other"] = other = self._outside(general, general_gray)
         familiar = self._familiar(colour, logits_gray, general, general_gray, float(probs.max()))
-        if near and res["scene"]["vase"] and (familiar < 0 or probs.max() < self.t["sure"]):      # a bouquet without a clear name: ask its flowers one by one
+        if near and res["scene"]["vase"]:                    # a bouquet without a clear name: ask its flowers one by one
             each, agree = self._bunch(near[0][:, :576])
-            if each.max() >= max(probs.max(), self.info["scene"]["bunch"]) and agree >= self.info["scene"]["agree"]:
+            unclear = (familiar < 0 or probs.max() < self.t["sure"]) and each.max() >= self.info["scene"]["bunch"] and agree >= self.info["scene"]["agree"]
+            wrong = each.argmax() != probs.argmax() and each.max() >= 0.9 and agree >= 0.8     # nearly all of them say something else
+            if (unclear or wrong) and each.max() >= probs.max():
                 probs, familiar = each, max(familiar, 0.0)
                 res["bunch"] = agree
         order = np.argsort(-probs)
