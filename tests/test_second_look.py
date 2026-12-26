@@ -16,10 +16,11 @@ def test_windows_are_squares_from_the_bunch(engine, photo):
 
 def test_shares_of_the_materials(engine):
     x = engine.x
-    assert x["surface_in"].shape[2] == len(x["surface_mean"]) == len(x["surface_std"]) == 576 + 2 * 384
+    assert x["surface_in"].shape[2] == x["surface_mean"].shape[1] == x["surface_std"].shape[1] == 576 + 2 * 384
+    assert len({len(x["surface_" + k]) for k in ("mean", "std", "in", "in_b", "out", "out_b")}) == 1
     assert x["surface_out"].shape[1] == len(engine.info["scene"]["made"])
     for n in (4, 9, 14):
-        p = engine._surface(np.random.RandomState(n).normal(size=(n, 1344)).astype(np.float32) * x["surface_std"] + x["surface_mean"])
+        p = engine._surface(np.random.RandomState(n).normal(size=(n, 1344)).astype(np.float32) * x["surface_std"][0] + x["surface_mean"][0])
         assert p.shape == (8,) and p.sum() == pytest.approx(1, abs=1e-5)
 
 

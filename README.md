@@ -145,12 +145,12 @@ Tested on photos that were never used for training. Copies and near copies of th
 | Flowers from 25 species it never learned: noticed as unknown | 660 | **80.6%** |
 | Pictures without a flower: turned away | 514 | **97.7%** |
 | Exact kinds (206 kinds inside 43 flowers), when the app names one | 642 | **92.7%** |
-| Handmade flowers of paper, wool, cloth, glass or metal noticed | 327 | **82.3%** |
-| Plastic and silk flowers noticed | 266 | **58.7%** |
-| Plastic and silk flowers in a vase noticed, or at least called "may be artificial" | 68 | **60.3%** |
+| Handmade flowers of paper, wool, cloth, glass or metal noticed | 340 | **81.8%** |
+| Plastic and silk flowers noticed | 463 | **58.5%** |
+| Plastic and silk flowers in a vase noticed, or at least called "may be artificial" | 114 | **71.0%** |
 | Paintings and prints of flowers recognised as pictures | 980 | **96.8%** |
-| Growing flowers wrongly called artificial or handmade (lower is better) | 500 | **0.6%** |
-| Cut flowers in bouquets and vases wrongly called artificial or handmade (lower is better) | 774 | **5.7%** |
+| Growing flowers wrongly called artificial or handmade (lower is better) | 500 | **0.8%** |
+| Cut flowers in bouquets and vases wrongly called artificial or handmade (lower is better) | 837 | **6.3%** |
 | Flower vases noticed | 615 | **89.8%** |
 | Oxford Flowers-102, official test, same recipe with only 10 training photos per flower ([notebook 02](notebooks/02_train_the_flower_head.ipynb)) | 6,149 | **99.6%** |
 
@@ -204,7 +204,7 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 
 ## Data
 
-74,091 photos of 606 flowers were collected from 17 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 31,998 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.
+74,337 photos of 606 flowers were collected from 18 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 31,998 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.
 
 | Source | What it added | Photos |
 |---|---|--:|
@@ -224,7 +224,8 @@ TinyViT-21M (pretrained on ImageNet-22k, frozen) ──► finder: outline and p
 | [Flowers Dataset (tomiristapen)](https://github.com/tomiristapen/Flowers-Dataset) | peonies | 182 |
 | [Wild flowers (aquaruiz)](https://github.com/aquaruiz/Flowers-Dataset) | wild flowers; most of them only for testing unknown flowers | 108 |
 | [iNaturalist](https://www.inaturalist.org) | 469 wild, rare and Indian flowers, photographed outdoors by 10,517 people, and exact kinds of lilies, irises and others | 18,466 |
-| [Wikimedia Commons](https://commons.wikimedia.org) | exact kinds of garden flowers, some of the rarest flowers, flower vases, paintings, artificial and handmade flowers | 5,287 |
+| [Wikimedia Commons](https://commons.wikimedia.org) | exact kinds of garden flowers, some of the rarest flowers, flower vases, paintings, artificial and handmade flowers | 5,347 |
+| [Flickr and others, found with Openverse](https://openverse.org) | silk, plastic and wooden flowers, many of them in vases | 154 |
 
 Plant names, authors, years and native areas come from the **World Checklist of Vascular Plants** (Royal Botanic Gardens, Kew). The texts were written for this project.
 
@@ -283,7 +284,7 @@ tests/                  data, model and page tests
 * A flower that is small in a wide photo is harder: 68% right instead of 94%. Move closer.
 * Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.
 * The exact kind is known for 43 flowers only. Roses, orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other.
-* Good silk and plastic flowers look real. 59% of them were noticed and another 17% got a "may be artificial", against 82% of flowers made of paper, wool, cloth, glass or metal. In a vase they are hardest: 60% of the silk bunches were noticed or doubted. And 6% of real cut flowers in bouquets and vases were wrongly called artificial.
+* Good silk and plastic flowers look real. 59% of them were noticed and another 18% got a "may be artificial", against 82% of flowers made of paper, wool, cloth, glass or metal. In a vase they are hardest: 71% of the silk bunches were noticed or doubted. And 6% of real cut flowers in bouquets and vases were wrongly called artificial.
 * Poison warnings describe the plant. They do not say anything about the one in your photo.
 * The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself.
 
@@ -293,7 +294,7 @@ tests/                  data, model and page tests
 * TinyViT weights: Microsoft, MIT licence. Fonts: Rozha One and Mukta, SIL Open Font License.
 * The photo collections belong to their authors. Only 20 sample photos are included here. Several collections do not state a licence, so ask before using the photos for anything commercial.
 * The photos of the 469 newer flowers and of most exact kinds were shared on [iNaturalist](https://www.inaturalist.org) under Creative Commons licences, most of them for non-commercial use only. Every photo and its author is listed in [`train/photo_credits.csv`](train/photo_credits.csv). This project is made for learning. Please keep it non-commercial.
-* Vases, bouquets, artificial flowers and garden forms: photos from [Wikimedia Commons](https://commons.wikimedia.org), each with its author and licence in [`train/photo_credits_commons.csv`](train/photo_credits_commons.csv).
+* Vases, bouquets, artificial flowers and garden forms: photos from [Wikimedia Commons](https://commons.wikimedia.org) and from Flickr (found with [Openverse](https://openverse.org)), each with its author and licence in [`train/photo_credits_commons.csv`](train/photo_credits_commons.csv).
 * Sample photos of vases and the lily: [Stargazer lily](https://commons.wikimedia.org/wiki/File:Lilium_Oriental_hybrid_--_Lilium_orientalis_-_%27Stargazer%27.jpg) by Jim Evans (CC BY-SA 4.0), [peonies in a vase](https://commons.wikimedia.org/wiki/File:Alisa_Anton_2016-06-20_(Unsplash).jpg) by Alisa Anton (CC0), [origami flowers](https://commons.wikimedia.org/wiki/File:Origami(Paper)_flowers.jpg) by Orin Zebest (CC BY 2.0), [woolen flowers](https://commons.wikimedia.org/wiki/File:Woolen_flowers_01.jpg) by The open draft (CC BY-SA 4.0)
 * Sample photos of rare flowers: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, all from iNaturalist, licence CC BY 4.0. Medusa orchid by jonleebotany from iNaturalist (CC0). [Darth Vader flower](https://commons.wikimedia.org/wiki/File:Jindai_Botanical_Garden_-_Aristolochia_Salvadorensis.jpg) by Hyo-tan (CC BY-SA 4.0), [Queen of the Andes](https://commons.wikimedia.org/wiki/File:Puya_raimondii_h%C3%A1bito.jpg) by Pepe Roque (CC BY-SA 3.0) and [Peruvian giant slipper](https://commons.wikimedia.org/wiki/File:Phragmipedium_kovachii_bloom.jpg) by Achamore (CC0) from Wikimedia Commons.
 * Plant names: WCVP, Royal Botanic Gardens, Kew, CC BY. Everyday words: WordNet, Princeton University.
