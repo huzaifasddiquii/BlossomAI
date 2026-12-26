@@ -122,7 +122,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2775 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2778 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
 
 ## Results
 

@@ -48,6 +48,15 @@ def test_close_ups_that_disagree_give_no_name(engine, photo, monkeypatch):
     assert "bunch" not in r and r["verdict"] == "unsure"
 
 
+@pytest.mark.parametrize("share, agree, name", [(1.0, 1.0, "rose"), (1.0, 0.7, "sunflower"), (0.85, 1.0, "sunflower")])
+def test_close_ups_overrule_a_name_only_when_they_are_nearly_certain(engine, photo, monkeypatch, share, agree, name):
+    scene = engine.scene
+    monkeypatch.setattr(engine, "scene", lambda whole, close, wide, closeups=None: closeups() is None or dict(scene(whole, close, wide), vase=True))
+    monkeypatch.setattr(engine, "_bunch", lambda f: (np.eye(len(engine.classes))[engine.classes.index("rose")] * share, agree))
+    r = engine.analyse(photo("sunflower_cut.jpg"))
+    assert r["flower"] == name and ("bunch" in r) == (name == "rose")
+
+
 def test_the_app_says_when_it_cannot_know(engine, photo):
     s = engine.analyse(photo("vase_real.jpg"))["scene"]
     assert s["vase"] and s["material"] is None and not s["maybe"]
