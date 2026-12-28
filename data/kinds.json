@@ -2321,7 +2321,10 @@
 "mark": "A deep cup packed with many small inner petals, like the roses in old paintings.",
 "fact": "David Austin bred them in England. His apricot 'Juliet' took 15 years and is known as the £3 million rose. The garden rose 'Sweet Juliet' from 1989 is a different one.",
 "native": "Garden hybrids; wild parents mostly from Asia and Europe",
-"authors": ""
+"authors": "",
+"varieties": {
+"apricot": "Juliet or Sweet Juliet"
+}
 },
 {
 "parent": "rose",

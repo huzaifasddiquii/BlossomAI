@@ -182,7 +182,8 @@ def label(f, intro):
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
     rare = "<p class='rare'>Rare or unusual</p>" if f.get("rare") else ""
     whole = f"<p class='kind-of'>A kind of {esc(in_text(f['part_of']))}</p>" if f.get("part_of") else ""
-    variety = f"<p class='kind-of'>In this colour it looks like the variety '{esc(f['variety'])}'. Others look the same, so only the plant's label can prove it.</p>" if f.get("variety") else ""
+    variety = " or ".join(f"'{esc(v)}'" for v in f.get("variety", "").split(" or "))
+    variety = f"<p class='kind-of'>In this colour it looks like the variety {variety}. Others look the same, so only the plant's label can prove it.</p>" if f.get("variety") else ""
     return f"<p class='answer'>{intro}</p>{title(f['name'])}<p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{whole}{variety}{rare}<dl>{dl}</dl>"
 
 

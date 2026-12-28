@@ -92,6 +92,19 @@ def test_main_colour_counts_green():
     assert main_colour(im, np.ones((80, 80))) == "green" and main_colour(im, np.zeros((80, 80))) == ""
 
 
+def test_apricot_rose_with_pale_edges_gets_its_varieties(engine):
+    apricot, pale, yellow = (252, 174, 102), (243, 227, 234), (240, 205, 60)
+    rose = np.full((100, 100, 3), apricot, np.uint8)
+    rose[:, 55:] = pale
+    assert main_colour(rose, np.ones((100, 100))) == "apricot"
+    rose[:, 55:] = yellow                                   # a golden rose like 'Graham Thomas'
+    assert main_colour(rose, np.ones((100, 100))) == "orange"
+    k = next(k for k in KINDS if k["name"] == "English Rose")
+    f = ui.exact(engine.flowers["rose"], k, engine.flowers, "apricot")
+    assert "looks like the variety 'Juliet' or 'Sweet Juliet'." in ui.label(f, "")
+    assert "variety '" not in ui.label(ui.exact(engine.flowers["rose"], k, engine.flowers, "orange"), "")
+
+
 @pytest.mark.parametrize("name, vase, material", [("vase_real.jpg", True, None), ("vase_paper.jpg", True, "paper"), ("crochet_roses.jpg", False, "cloth")])
 def test_vases(engine, photo, name, vase, material):
     s = engine.analyse(photo(name))["scene"]
