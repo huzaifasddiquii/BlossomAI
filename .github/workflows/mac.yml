@@ -1,4 +1,4 @@
-# Kept apart, because free Mac machines at GitHub are often all busy. Then only this one has to be started again.
+# On an Intel Mac, because GitHub has too few free Macs with Apple chips: tests there were cancelled after 15 minutes without having started.
 name: tests on a Mac
 
 on:
@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {system: macos-latest, python: "3.11"}
+          - {system: macos-15-intel, python: "3.11"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
