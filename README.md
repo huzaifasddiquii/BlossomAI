@@ -16,6 +16,8 @@
 
 [What it does](#what-it-does) &nbsp; [Run it](#run-it-on-your-computer) &nbsp; [Results](#results) &nbsp; [How it works](#how-it-works) &nbsp; [Data](#data) &nbsp; [Teach it a new flower](#teach-it-a-new-flower)
 
+https://github.com/user-attachments/assets/8bea0ded-951d-47de-a30a-71231061cc26
+
 <img src="assets/demo.webp" width="900" alt="A lotus painted yellow is recognised as a lotus, then the colour test, a flower vase, paper flowers, the rare Darth Vader flower and a cat">
 
 </div>
