@@ -8,6 +8,7 @@ textColor = "#451a2e"
 [server]
 maxUploadSize = 25
 enableStaticServing = true
+showEmailPrompt = false
 
 [client]
 showSidebarNavigation = false

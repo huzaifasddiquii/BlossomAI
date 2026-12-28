@@ -69,19 +69,27 @@ The library holds 606 flowers: garden flowers, Indian flowers from mogra to pala
 
 ## Run it on your computer
 
-You need **Python 3.10 to 3.13** ([python.org/downloads](https://www.python.org/downloads/)) and about 1 GB of free space. First get the project: press the green **Code** button above, choose **Download ZIP** and unpack it, or use `git clone https://github.com/huzaifasddiquii/BlossomAI.git`.
+You need an internet connection the first time, and about 1.5 GB of free space. First get the project: press the green **Code** button above, choose **Download ZIP** and unpack it, or use `git clone https://github.com/huzaifasddiquii/BlossomAI.git`.
 
 ### The easy way: one double-click
 
 | System | What to do |
 |---|---|
-| **Windows** | Double-click `start_windows.bat`. If Windows shows a blue warning, choose *More info*, then *Run anyway* |
+| **Windows** | Unpack the whole ZIP, open the folder and double-click `start_windows.bat`. If Windows shows a blue warning, choose *More info*, then *Run anyway* |
 | **Mac** | Open Terminal, type `bash ` (with the space), drag `start_mac.command` into the window and press Enter |
 | **Linux** | `bash start_mac.command` |
 
-The first start installs everything and takes a few minutes. After that the app opens in seconds. Close the window to stop it.
+The first start does everything by itself and takes 2 to 10 minutes. After that the app opens in seconds. Close the window to stop it.
+
+1. It looks for Python 3.10 to 3.13. If there is none, it installs Python 3.12 (on Windows for your user only, without administrator rights).
+2. It makes a private environment in the folder `.venv` and installs the exact package versions that were tested together ([`requirements-lock.txt`](requirements-lock.txt)). Nothing else on the computer changes.
+3. It tests every package, then it opens the app in the browser. The app is visible only on this computer.
+
+If the internet breaks off or the folder is moved to another computer, just start it again: it notices what is missing and repairs it. When something goes wrong it says why in one sentence, and the details are in `setup.log`. To remove everything, delete the folder.
 
 ### The same by hand
+
+For this way you install [Python](https://www.python.org/downloads/) 3.10 to 3.13 yourself.
 
 <table>
 <tr><th>Windows (PowerShell)</th><th>Mac and Linux (Terminal)</th></tr>
@@ -122,7 +130,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2796 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2808 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
 
 ## Results
 
@@ -259,7 +267,7 @@ The script learns the flower in a few minutes on a normal laptop, checks that th
 ## Project structure
 
 ```
-start_windows.bat       starts the app with one double-click
+start_windows.bat       installs what is missing and starts the app with one double-click
 start_mac.command       the same for Mac and Linux
 app.py                  the page people see first
 pages/                  flower library, how it was built
@@ -273,7 +281,7 @@ data/                   facts of the 606 flowers, Kew facts of the other plants,
 model/                  the network in two parts, the finder, the trained heads
 train/                  photo damage, head training, add_flower.py, photo credits
 notebooks/              check of the first notebook, training step by step
-tools/                  paints the artwork of the app and the banner, checks every Wikipedia link
+tools/                  the steps of the double-click start, the artwork of the app, the check of every Wikipedia link
 tests/                  data, model and page tests
 ```
 

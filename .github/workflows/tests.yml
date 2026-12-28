@@ -35,6 +35,16 @@ jobs:
           Start-Process cmd -ArgumentList '/c start_windows.bat --server.headless true --server.port 8765 > start.log 2>&1'
           foreach ($i in 1..80) { Start-Sleep 5; try { if ((Invoke-WebRequest http://localhost:8765/_stcore/health -UseBasicParsing).Content -eq 'ok') { 'The app is running.'; exit 0 } } catch {} }
           Get-Content start.log; exit 1
+      - name: On a computer without Python the start file installs it first (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\My Project (1)"
+          git archive HEAD | tar -x -C "%RUNNER_TEMP%\My Project (1)"
+          set "PATH=C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0"
+          call "%RUNNER_TEMP%\My Project (1)\start_windows.bat" --setup-only < nul || exit /b 1
+          if not exist "%LocalAppData%\Programs\Python\Python312\python.exe" exit /b 1
+          findstr /c:"Successfully installed" "%RUNNER_TEMP%\My Project (1)\setup.log" >nul
       - name: The start file really starts the app (Linux)
         if: runner.os != 'Windows'
         run: |
