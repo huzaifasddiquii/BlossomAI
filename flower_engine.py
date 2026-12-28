@@ -62,7 +62,7 @@ def read_image(data):
             im = Image.alpha_composite(page, im)
         im = im.convert("RGB")
     except Exception as e:
-        raise ValueError("This file could not be opened as a picture. Please upload a JPG, PNG or WEBP photo.") from e
+        raise ValueError("This file could not be opened as a picture. Please upload a JPG, PNG, WEBP or AVIF photo.") from e
     if min(im.size) < 48:
         raise ValueError("This picture is too small. Please upload one that is at least 48 pixels on each side.")
     k = MAX_SIDE / max(im.size)

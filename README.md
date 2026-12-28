@@ -22,7 +22,7 @@
 
 ## What it does
 
-Upload any photo or use the camera. The app finds the flower, cuts it out, presses it on a herbarium sheet and writes the label.
+Upload any photo (JPG, PNG, WEBP, AVIF or HEIC, straight from a website or a phone) or use the camera. The app finds the flower, cuts it out, presses it on a herbarium sheet and writes the label.
 
 | You give it | It answers |
 |---|---|
@@ -130,7 +130,7 @@ The app opens at `http://localhost:8501`. Press `Ctrl + C` in the window to stop
 
 </details>
 
-Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2808 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
+Run the tests: `pip install -r requirements-dev.txt`, then `pytest -q` (2813 tests). GitHub runs them on Windows, macOS and Linux after every change, and also starts the app there with the two start files. Once a month it also opens every Wikipedia link of the app and reads the pages that prove which flowers are poisonous.
 
 ## Results
 

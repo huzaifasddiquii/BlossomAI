@@ -131,6 +131,14 @@ def test_iphone_photo_opens():
     assert read_image(buf.getvalue()).shape == (60, 80, 3)
 
 
+@pytest.mark.parametrize("look", ["RGB", "RGBA"])
+def test_avif_photo_from_a_website_opens(photo, look):
+    im, buf = photo("lotus.jpg"), io.BytesIO()
+    Image.fromarray(im).convert(look).save(buf, "AVIF", quality=80)
+    got = read_image(buf.getvalue())
+    assert got.shape == im.shape and np.abs(got.astype(int) - im).mean() < 6
+
+
 def test_broken_and_tiny_files_give_a_clear_message():
     with pytest.raises(ValueError, match="could not be opened"):
         read_image(b"this is not a picture")

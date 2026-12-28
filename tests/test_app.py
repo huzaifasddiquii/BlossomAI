@@ -4,6 +4,7 @@ import json
 import os
 
 import pytest
+from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 import flower_engine
@@ -42,6 +43,15 @@ def test_sample_photos(button, words):
     assert not at.exception
     for w in words:
         assert w in text(at)
+
+
+@pytest.mark.parametrize("name", ["lotus.avif", "LOTUS.AVIF", "lotus.jfif"])
+def test_a_photo_saved_from_a_website_can_be_uploaded(photo, name):
+    at, buf = run(), io.BytesIO()
+    Image.fromarray(photo("lotus.jpg")).save(buf, "AVIF" if "avif" in name.lower() else "JPEG")
+    assert name.lower().rsplit(".")[-1] in {t.strip(".") for t in at.file_uploader[0].allowed_type}
+    at.file_uploader[0].upload(name, buf.getvalue()).run()
+    assert not at.exception and "Lotus" in text(at) and "Identified as" in text(at)
 
 
 def test_handmade_flowers_can_still_get_the_closest_name():

@@ -84,7 +84,7 @@ ui.show("<h2>Show it a flower</h2>")
 wide = st.empty()                                  # the camera gets the full width of the page, so that a tall flower fits in
 left, right = st.columns([1, 1.32], gap="large")
 with left:
-    up = st.file_uploader("Your photo (JPG, PNG or WEBP)", type=["jpg", "jpeg", "png", "webp", "bmp", "heic", "heif"], key=f"up{ss.up_key}", on_change=forget_sample)
+    up = st.file_uploader("Your photo (JPG, PNG, WEBP or AVIF)", type=["jpg", "jpeg", "jfif", "png", "webp", "avif", "bmp", "heic", "heif"], key=f"up{ss.up_key}", on_change=forget_sample)
     if st.toggle("Use the camera", key=f"cam_on{ss.up_key}"):
         sharp = {"resolution": "1080p"} if "resolution" in inspect.signature(st.camera_input).parameters else {}       # older Streamlit takes the photo only as large as the box
         with wide.container(key="camera"):
