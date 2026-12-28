@@ -2264,5 +2264,122 @@
 "fact": "It stands wind and salt right behind the beach.",
 "native": "South-eastern Queensland to south-eastern Australia",
 "authors": "L.f."
+},
+{
+"parent": "sunflower",
+"kind": "single",
+"name": "Classic Sunflower",
+"local": "",
+"sci": "Helianthus annuus",
+"mark": "One or two rings of long yellow petals around a large flat disc.",
+"fact": "The disc ripens into the seeds that we eat and press for oil.",
+"native": "South-western USA to Mexico",
+"authors": "L."
+},
+{
+"parent": "sunflower",
+"kind": "teddy",
+"name": "Teddy Bear Sunflower",
+"local": "",
+"sci": "Helianthus annuus 'Teddy Bear'",
+"mark": "A fluffy golden ball. Hundreds of narrow petals hide the disc, and only a small green eye may be left.",
+"fact": "It is a dwarf plant of about 45 cm that fits in a pot. A few other fully double kinds, such as 'Sungold', look almost the same.",
+"native": "Garden variety; its wild parent comes from the south-western USA and Mexico",
+"authors": ""
+},
+{
+"parent": "hellebore",
+"kind": "single",
+"name": "Single Lenten Rose",
+"local": "",
+"sci": "Helleborus × hybridus",
+"mark": "Five broad, nodding sepals around a ring of small green tubes and many stamens.",
+"fact": "Most garden plants are hybrids, so nearly every seedling has its own colour and spots.",
+"native": "Garden hybrid; its parents come from Greece, Turkey and the Caucasus",
+"authors": "Voss"
+},
+{
+"parent": "hellebore",
+"kind": "double",
+"name": "Double Lenten Rose",
+"local": "",
+"sci": "Helleborus × hybridus",
+"mark": "Many rows of petals: the small green tubes have grown into extra petals around the stamens.",
+"fact": "Ellen Akerboom bred the well-known Double Ellen series in the Netherlands. 'Double Ellen Green' is the green one.",
+"native": "Garden hybrid; its parents come from Greece, Turkey and the Caucasus",
+"authors": "Voss",
+"varieties": {
+"green": "Double Ellen Green"
+}
+},
+{
+"parent": "rose",
+"kind": "english",
+"name": "English Rose",
+"local": "",
+"sci": "Rosa Shrub Group",
+"mark": "A deep cup packed with many small inner petals, like the roses in old paintings.",
+"fact": "David Austin bred them in England. His apricot 'Juliet' took 15 years and is known as the £3 million rose. The garden rose 'Sweet Juliet' from 1989 is a different one.",
+"native": "Garden hybrids; wild parents mostly from Asia and Europe",
+"authors": ""
+},
+{
+"parent": "rose",
+"kind": "hybrid_tea",
+"name": "Hybrid Tea Rose",
+"local": "",
+"sci": "Rosa Hybrid Tea Group",
+"mark": "One large flower with a high, pointed middle and petals that roll outwards.",
+"fact": "It is the classic rose of the flower shop. The dark red, strongly scented 'Mister Lincoln' was bred in the USA in 1964.",
+"native": "Garden hybrids; wild parents mostly from Asia and Europe",
+"authors": "",
+"varieties": {
+"red": "Mister Lincoln",
+"maroon": "Mister Lincoln"
+}
+},
+{
+"parent": "rose",
+"kind": "cluster",
+"name": "Floribunda Rose",
+"local": "",
+"sci": "Rosa Floribunda Group",
+"mark": "Rounder, more open flowers in bunches, often with the yellow stamens showing.",
+"fact": "Floribunda is Latin for 'full of flowers'. One stem can carry a whole bouquet.",
+"native": "Garden hybrids; wild parents mostly from Asia and Europe",
+"authors": ""
+},
+{
+"parent": "petunia",
+"kind": "garden",
+"name": "Garden Petunia",
+"local": "",
+"sci": "Petunia × atkinsiana",
+"mark": "Wide trumpets in white, pink, red, violet or with stars and stripes.",
+"fact": "It is one of the most popular plants for hanging baskets.",
+"native": "Garden hybrid; its parents come from southern South America",
+"authors": "(Sweet) D.Don ex W.H.Baxter"
+},
+{
+"parent": "petunia",
+"kind": "black",
+"name": "Black Velvet Petunia",
+"local": "",
+"sci": "Petunia × atkinsiana 'Black Velvet'",
+"mark": "Velvety petals of such a deep purple that they look black.",
+"fact": "The American breeder Jianping Ren made it, and in 2010 it was shown as the first black petunia. Later black kinds look almost the same.",
+"native": "Garden variety; its parents come from southern South America",
+"authors": ""
+},
+{
+"parent": "wisteria",
+"kind": "american",
+"name": "American Wisteria",
+"local": "",
+"sci": "Wisteria frutescens",
+"mark": "Short, dense bunches like small cones, which open after the leaves.",
+"fact": "It grows wild along rivers in the eastern USA and is much less pushy than its Asian cousins.",
+"native": "Central and eastern USA",
+"authors": "(L.) Poir."
 }
 ]

@@ -162,12 +162,13 @@ def sci_html(f):
     return f"{esc(f['sci'])}{' species' if f['genus_level'] else ''} <small>{esc(f['authors'])}</small>"
 
 
-def exact(f, k, flowers):
+def exact(f, k, flowers, colour=""):
     """The sheet of the group, turned into the sheet of its exact kind k: "Lily" becomes "Oriental Lily".
-    Family, uses, story and months are those of the group; name, home and marks belong to the kind."""
-    group = " Group" in k["sci"]                      # garden groups have no page at Kew and no home on the map
+    Family, uses, story and months are those of the group; name, home and marks belong to the kind.
+    colour: the main colour of the flower. A few kinds have a well-known variety in one colour."""
+    group = " Group" in k["sci"] or "'" in k["sci"]    # garden groups and varieties have no page at Kew and no home on the map
     return {**f, "name": k["name"], "hindi": k["local"] or f["hindi"], "sci": k["sci"], "authors": k["authors"], "genus_level": False, "native": k["native"], "about": [k["fact"]] + f["about"],
-            "pattern": k["mark"], "usual_colours": [], "part_of": f["name"], "map": f["sci"] if group or not regions(k["sci"])[1] else k["sci"], "link": f["sci"] if group else k["sci"],
+            "pattern": k["mark"], "usual_colours": [], "part_of": f["name"], "map": f.get("map", f["sci"]) if group or not regions(k["sci"])[1] else k["sci"], "variety": k.get("varieties", {}).get(colour, ""), "link": f["sci"] if group else k["sci"],
             "also": f"A kind of {f['name']}. Names of the whole group: {f['also'].rstrip('.')}", "rare": False}
 
 
@@ -181,7 +182,8 @@ def label(f, intro):
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
     rare = "<p class='rare'>Rare or unusual</p>" if f.get("rare") else ""
     whole = f"<p class='kind-of'>A kind of {esc(in_text(f['part_of']))}</p>" if f.get("part_of") else ""
-    return f"<p class='answer'>{intro}</p>{title(f['name'])}<p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{whole}{rare}<dl>{dl}</dl>"
+    variety = f"<p class='kind-of'>In this colour it looks like the variety '{esc(f['variety'])}'. Others look the same, so only the plant's label can prove it.</p>" if f.get("variety") else ""
+    return f"<p class='answer'>{intro}</p>{title(f['name'])}<p class='local'>{esc(f['hindi'])}</p><p class='sci'>{sci_html(f)}</p>{whole}{variety}{rare}<dl>{dl}</dl>"
 
 
 def warning(f):
@@ -391,7 +393,7 @@ def scene(s, found=0, bunch=False):
 def in_text(name):
     '''a flower name inside a sentence: "Lily" becomes "lily", but "Himalayan blue poppy" keeps its capital'''
     name = name.split(" (")[0].lower()
-    for word in ("himalayan", "dutchman"):
+    for word in ("himalayan", "dutchman", "lenten"):
         name = name.replace(word, word.capitalize())
     return name
 

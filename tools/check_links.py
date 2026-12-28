@@ -61,7 +61,7 @@ def pages(titles):
 def main():
     flowers, kinds, more, links = read("flowers.json"), read("kinds.json"), read("more_plants.json"), read("links.json")
     bad = 0
-    own = {f["sci"]: f["name"] for f in flowers} | {k["sci"]: k["name"] for k in kinds if " Group" not in k["sci"]}
+    own = {f["sci"]: f["name"] for f in flowers} | {k["sci"]: k["name"] for k in kinds if " Group" not in k["sci"] and "'" not in k["sci"]}
     rest = {v[1]: v[0] for v in more.values() if v[1] and v[1] not in own}
     title = lambda s: links["wiki"].get(s, s)
     todo = [s for s in list(own) + list(rest) if title(s)]

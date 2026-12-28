@@ -34,6 +34,7 @@ SAMPLES = [("lotus.jpg", "A lotus"), ("lotus_yellow.jpg", "The same lotus, paint
            ("gloriosa.jpg", "A poisonous one"), ("cat.jpg", "Not a flower"),
            ("white_bat_flower.jpg", "White bat flower"), ("flying_duck_orchid.jpg", "Flying duck orchid"), ("brahma_kamal.jpg", "Brahma Kamal"), ("happy_alien.jpg", "Happy aliens"),
            ("darth_vader.jpg", "Darth Vader flower"), ("queen_of_andes.jpg", "Queen of the Andes"), ("medusa_orchid.jpg", "Medusa orchid"), ("giant_slipper.jpg", "Peruvian giant slipper"),
+           ("teddy_bear_sunflower.jpg", "A fluffy sunflower"), ("double_lenten_rose.jpg", "A double Lenten rose"), ("black_petunia.jpg", "A black petunia"), ("american_wisteria.jpg", "Which wisteria is it?"),
            ("oriental_lily.jpg", "Which lily is it?"), ("vase_real.jpg", "Real flowers in a vase"), ("vase_paper.jpg", "Paper flowers in a vase"), ("crochet_roses.jpg", "Roses made of wool")]
 
 
@@ -272,7 +273,7 @@ if R["source"] == "outside":
 # ---------------------------------------------------------------- the herbarium sheet
 f = flowers[R["flower"]]
 if R["kind"] is not None:
-    f = ui.exact(f, engine.kinds[R["kind"]], flowers)            # the exact name: Oriental Lily, not only Lily
+    f = ui.exact(f, engine.kinds[R["kind"]], flowers, R["main_colour"])            # the exact name: Oriental Lily, not only Lily
 sure, made = R["verdict"] == "flower", R["scene"]["material"]
 note = "<div class='ext-note'>This flower is not real. The name says which flower it copies, and the facts below are about the real one.</div>" if made else ""
 if not sure:

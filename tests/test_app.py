@@ -172,7 +172,7 @@ def test_sheet_of_a_flower_added_with_the_script():
     made = re.search(r"facts\.append\((dict\(.*?\))\)\n", src, re.S).group(1)
     keys = set(eval(made, dict(a=type("A", (), {"flower": "chicory"}), name="Chicory")))
     real = json.load(open(os.path.join(APP_DIR, "data", "flowers.json"), encoding="utf-8"))
-    assert keys == set.union(*(set(f) for f in real))
+    assert keys == set.union(*(set(f) for f in real)) - {"map"}          # "map" is only for garden hybrids: whose wild home the map shows
 
 
 def test_old_modules_leave_the_memory_after_an_update(monkeypatch):

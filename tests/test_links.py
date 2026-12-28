@@ -42,6 +42,14 @@ def test_the_white_egret_orchid_opens_its_own_page():
     assert f["family"] == "Orchidaceae" and ui.kew_url(f).endswith("names:649919-1")
 
 
+def test_names_of_the_flowers_that_were_asked_about():
+    """Flame lily and Gloriosa lily are one plant, and garden Lenten roses are hybrids: Kew Gardens, RHS and Wikipedia agree"""
+    f = BY_ID["gloriosa"]
+    assert f["name"] == "Flame Lily" and "Gloriosa lily" in f["also"] and f["sci"] == "Gloriosa superba"
+    f = BY_ID["hellebore"]
+    assert f["sci"] == "Helleborus × hybridus" and ui.kew_url(f).endswith("names:711328-1") and ui.wiki_url(f).endswith("/Helleborus_orientalis")
+
+
 def test_a_plant_without_a_page_gets_a_search():
     missing = next(k for k, v in ui.links()["wiki"].items() if v is None)
     assert "search=" in ui.wiki_url(dict(sci=missing))

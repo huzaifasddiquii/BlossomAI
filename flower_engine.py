@@ -177,12 +177,23 @@ def name_colours(rgb):
     return out
 
 
-def petal_colours(im, mask, top=3):
-    """main colours inside the flower outline -> [(name, share, '#hex')], biggest first. Leaf green is ignored if anything else is there."""
+def _petals(im, mask):
+    """the pixels inside the flower outline, from a small copy of the photo"""
     k = 160 / max(im.shape[:2])
     small = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
-    m = cv2.resize(mask.astype(np.float32), (small.shape[1], small.shape[0]), interpolation=cv2.INTER_AREA) > 0.6
-    px = small[m]
+    return small[cv2.resize(mask.astype(np.float32), (small.shape[1], small.shape[0]), interpolation=cv2.INTER_AREA) > 0.6]
+
+
+def main_colour(im, mask):
+    """the colour of at least half of the flower, green too, because some flowers are green. "" when no colour has that much"""
+    px = _petals(im, mask)
+    share = np.bincount(name_colours(px), minlength=len(COLOURS)) / len(px) if len(px) >= 30 else np.zeros(len(COLOURS))
+    return list(COLOURS)[int(share.argmax())] if share.max() >= 0.5 else ""
+
+
+def petal_colours(im, mask, top=3):
+    """main colours inside the flower outline -> [(name, share, '#hex')], biggest first. Leaf green is ignored if anything else is there."""
+    px = _petals(im, mask)
     if len(px) < 30:
         return []
     idx = name_colours(px)
@@ -391,9 +402,11 @@ class FlowerEngine:
         """f: the looks at one flower, the grey one last -> (flower, all kinds with their shares, number of the kind when it is clear enough to be the answer).
         A few kinds have a sheet of their own, such as the tiger lily among the lilies. Then the flower changes too."""
         rows, x = self.exact(flower, f, weight) if flower else [], self.info["exact"]
-        if not rows or not sure or rows[0][1] < x["sure"]:
+        if not rows or not sure:
             return flower, rows, None
         k = self.kinds[rows[0][0]]
+        if rows[0][1] < x["sure_in"].get(k["parent"], x["sure"]):          # garden roses and wisterias look so much alike that they need more
+            return flower, rows, None
         gray = dict(self.exact(flower, f[-1:], [1]))           # the last look has no colours. A lotus painted yellow must not become the yellow American lotus
         if gray[rows[0][0]] < max(gray.values()) * (1 if k["parent"] in x["colour_only"] else x["gray"]):
             return flower, rows, None
@@ -663,7 +676,8 @@ class FlowerEngine:
         res["flower"], res["kinds"], res["kind"] = self._closest_kind(res["flower"], np.concatenate([feats, gray]), list(weight) + [0.4], res["verdict"] == "flower")
         res["others"] = self._others(res)
         self._closer(im, res)
-        res["colours"] = petal_colours(im, self.main_mask(res))
+        mask = self.main_mask(res)
+        res["colours"], res["main_colour"] = petal_colours(im, mask), main_colour(im, mask)
         return res
 
     def _closer(self, im, r):

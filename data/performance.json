@@ -2,67 +2,67 @@
  "n_classes": 606,
  "n_more": 2820,
  "photos": {
-  "train": 31998,
+  "train": 32354,
   "val": 3306,
   "test": 8945,
-  "collected": 74337,
+  "collected": 74714,
   "not_flowers": 7090,
-  "kinds": 2810
+  "kinds": 3166
  },
- "views": 349312,
- "test": 0.9606484069312465,
+ "views": 353454,
+ "test": 0.9602012297372834,
  "top3": 0.983454443823365,
- "macro": 0.9388284485540318,
- "recoloured": 0.8469262796963017,
+ "macro": 0.9383946300212732,
+ "recoloured": 0.8454567719813862,
  "n_recoloured": 12249,
  "damage": [
   {
    "id": "clean",
    "name": "Normal photo",
    "n": 4083,
-   "acc": 0.9448934606906686,
+   "acc": 0.9446485427381827,
    "plain": 0.9444036247856968
   },
   {
    "id": "yellow",
    "name": "Petals painted yellow",
    "n": 4083,
-   "acc": 0.8554984080333088,
+   "acc": 0.8542738182708792,
    "plain": 0.6507469997550821
   },
   {
    "id": "blue",
    "name": "Petals painted blue",
    "n": 4083,
-   "acc": 0.8378643154543228,
+   "acc": 0.8361498897869214,
    "plain": 0.5312270389419544
   },
   {
    "id": "hue",
    "name": "All colours turned",
    "n": 4083,
-   "acc": 0.8474161156012736,
+   "acc": 0.8459466078863581,
    "plain": 0.6164584864070536
   },
   {
    "id": "gray",
    "name": "Black and white",
    "n": 4083,
-   "acc": 0.8305167768797452,
+   "acc": 0.8295371050698016,
    "plain": 0.6375214303208425
   },
   {
    "id": "negative",
    "name": "Negative",
    "n": 4083,
-   "acc": 0.9402400195934362,
+   "acc": 0.9399951016409502,
    "plain": 0.9368111682586333
   },
   {
    "id": "ink",
    "name": "Petals nearly black",
    "n": 3616,
-   "acc": 0.8362831858407079,
+   "acc": 0.8360066371681416,
    "plain": 0.6272123893805309
   },
   {
@@ -76,28 +76,28 @@
    "id": "rot90",
    "name": "Turned on its side",
    "n": 4083,
-   "acc": 0.9137888807249571,
+   "acc": 0.9135439627724712,
    "plain": 0.8917462650012246
   },
   {
    "id": "bad_crop",
    "name": "Only a third of the photo left",
    "n": 4083,
-   "acc": 0.9186872397746755,
+   "acc": 0.9181974038697036,
    "plain": 0.9145236345824149
   },
   {
    "id": "small",
    "name": "Flower small in the frame",
    "n": 4083,
-   "acc": 0.6813617438158217,
+   "acc": 0.6806269899583639,
    "plain": 0.5657604702424688
   },
   {
    "id": "whatsapp",
    "name": "Blurred and heavily compressed",
    "n": 4083,
-   "acc": 0.8420279206465834,
+   "acc": 0.8405584129316679,
    "plain": 0.7994121969140338
   },
   {
@@ -234,7 +234,7 @@
  ],
  "labels": {
   "fixed": 475,
-  "doubt": 1070,
+  "doubt": 1091,
   "noflower": 2132
  },
  "sources": [
@@ -332,19 +332,19 @@
    "name": "iNaturalist",
    "url": "https://www.inaturalist.org",
    "what": "469 wild, rare and Indian flowers, photographed outdoors by 10,517 people, and exact kinds of lilies, irises and others",
-   "n": 18466
+   "n": 18520
   },
   {
    "name": "Wikimedia Commons",
    "url": "https://commons.wikimedia.org",
    "what": "exact kinds of garden flowers, some of the rarest flowers, flower vases, paintings, artificial and handmade flowers",
-   "n": 5347
+   "n": 5600
   },
   {
    "name": "Flickr and others, found with Openverse",
    "url": "https://openverse.org",
-   "what": "silk, plastic and wooden flowers, many of them in vases",
-   "n": 154
+   "what": "silk, plastic and wooden flowers, many of them in vases, and double or black garden varieties",
+   "n": 224
   }
  ],
  "limits": [
@@ -353,30 +353,30 @@
   "Nearly black petals hide the pattern. 84% of such photos are still named correctly.",
   "A flower that is small in a wide photo is harder: 68% right instead of 94%. Move closer.",
   "Close relatives look alike. Hibiscus and Rose of Sharon, the daisies, or the white and the black bat flower are sometimes taken for each other.",
-  "The exact kind is known for 43 flowers only. Roses, orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other.",
+  "The exact kind is known for 47 flowers only. Orchids of one group, aloes and cacti still get the name of the group, and garden hybrids can look like each other. A garden variety such as 'Mister Lincoln' or 'Double Ellen Green' cannot be proven from a photo, because many varieties share the same shape and colour.",
   "Good silk and plastic flowers look real. 59% of them were noticed and another 18% got a \"may be artificial\", against 82% of flowers made of paper, wool, cloth, glass or metal. In a vase they are hardest: 71% of the silk bunches were noticed or doubted. And 6% of real cut flowers in bouquets and vases were wrongly called artificial.",
   "Poison warnings describe the plant. They do not say anything about the one in your photo.",
   "The network was prepared by others on millions of public web pictures. Some of the public test photos could be among them, so the fairest test is a photo you took yourself."
  ],
- "data_story": "74,337 photos of 606 flowers were collected from 18 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,202 photos that were doubtful or showed no open flower were kept out of training. The model learned from 31,998 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person.",
+ "data_story": "74,714 photos of 606 flowers were collected from 18 public collections. A second model and a check by eye looked for wrong labels: 475 were corrected, and 3,223 photos that were doubtful or showed no open flower were kept out of training. The model learned from 32,354 of them, at most about 180 per flower, and more where it had to learn exact kinds, so that common flowers do not dominate, and from 7,090 pictures without a flower. Three stylised pictures that an earlier version got wrong were added to the training by hand. Copies of the same photo never appear in both training and test, and neither do photos of the newer flowers by the same person. For the five newest groups of exact kinds the test came first; the final version then learned from their test photos too.",
  "n_rare": 174,
  "split": {
   "old": {
    "flowers": 137,
    "n": 5468,
-   "acc": 0.9775054864667154,
+   "acc": 0.9771397220190198,
    "top3": 0.9899414776883687
   },
   "new": {
    "flowers": 130,
    "n": 1156,
-   "acc": 0.9593425605536332,
+   "acc": 0.9584775086505191,
    "top3": 0.986159169550173
   },
   "more": {
    "flowers": 339,
    "n": 2321,
-   "acc": 0.9215855234812581,
+   "acc": 0.9211546747091771,
    "top3": 0.966824644549763
   }
  },
@@ -526,15 +526,15 @@
    }
   }
  },
- "photo_credits": "Sample photos from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, Medusa orchid by jonleebotany (CC0). Sample photos from Wikimedia Commons: Darth Vader flower by Hyo-tan (CC BY-SA 4.0), Queen of the Andes by Pepe Roque (CC BY-SA 3.0), Peruvian giant slipper by Achamore (CC0), Stargazer lily by Jim Evans (CC BY-SA 4.0), peonies in a vase by Alisa Anton (CC0), paper flowers by Orin Zebest (CC BY 2.0), wool roses by The open draft (CC BY-SA 4.0). All other photos from both sites, and those from Flickr, are listed with their authors in train/photo_credits.csv and train/photo_credits_commons.csv.",
+ "photo_credits": "Sample photos from iNaturalist, licence CC BY 4.0: white bat flower by gancw1, flying duck orchid by andrew_thornhill, Brahma Kamal by phiroza, happy aliens by ariadnat, Medusa orchid by jonleebotany (CC0). Sample photos from Wikimedia Commons: Darth Vader flower by Hyo-tan (CC BY-SA 4.0), Queen of the Andes by Pepe Roque (CC BY-SA 3.0), Peruvian giant slipper by Achamore (CC0), Stargazer lily by Jim Evans (CC BY-SA 4.0), peonies in a vase by Alisa Anton (CC0), paper flowers by Orin Zebest (CC BY 2.0), wool roses by The open draft (CC BY-SA 4.0), Teddy Bear sunflower by Armenak Margarian (CC BY-SA 4.0), black petunia by Blumen.de (CC BY-SA 4.0). From Flickr: double Lenten rose by amandabhslater (CC BY-SA 2.0). From iNaturalist: American wisteria by Joseph D Kurtz (CC BY 4.0). All other photos from both sites, and those from Flickr, are listed with their authors in train/photo_credits.csv and train/photo_credits_commons.csv.",
  "exact": {
-  "groups": 43,
-  "kinds": 206,
-  "n": 880,
-  "group": 0.8704545454545455,
-  "n_named": 642,
-  "named": 0.7295454545454545,
-  "right": 0.926791277258567,
+  "groups": 47,
+  "kinds": 216,
+  "n": 992,
+  "group": 0.8850806451612904,
+  "n_named": 742,
+  "named": 0.7479838709677419,
+  "right": 0.9339622641509434,
   "lily": {
    "n": 152,
    "named": 0.7631578947368421,
@@ -580,5 +580,13 @@
   "hard_found": 0.968,
   "flowers_hard": 141,
   "learned": 3765
+ },
+ "forms": {
+  "n": 43,
+  "before": 0.6976744186046512,
+  "now": 1.0,
+  "n_teddy": 16,
+  "teddy_before": 0.25,
+  "teddy": 1.0
  }
 }

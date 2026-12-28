@@ -1231,9 +1231,9 @@
  },
  "note": "TinyViT-21M (ImageNet-22k, frozen) with heads trained for BlossomAI",
  "results": {
-  "test": 0.9606484069312465,
+  "test": 0.9602012297372834,
   "n_test": 8945,
-  "recoloured": 0.8469262796963017
+  "recoloured": 0.8454567719813862
  },
  "scene": {
   "holders": [
@@ -1301,7 +1301,12 @@
    "bird_of_paradise",
    "giant_water_lily",
    "kachnar",
-   "bleeding_heart_vine"
-  ]
+   "bleeding_heart_vine",
+   "petunia"
+  ],
+  "sure_in": {
+   "rose": 0.65,
+   "wisteria": 0.75
+  }
  }
 }

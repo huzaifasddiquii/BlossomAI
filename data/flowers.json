@@ -385,7 +385,7 @@
   ],
   "origin": "From the Greek 'helios' (sun) and 'anthos' (flower). Annuus is Latin for 'yearly'.",
   "history": "Native Americans were farming it more than 4,000 years ago.",
-  "pattern": "A big dark disc of spiralling florets with a ring of yellow rays around it.",
+  "pattern": "A big dark disc of spiralling florets with a ring of yellow rays around it. Double kinds such as Teddy Bear are a fluffy ball that hides the disc.",
   "tox": 0,
   "note": "",
   "symbol": "",
@@ -1401,9 +1401,9 @@
  },
  {
   "id": "gloriosa",
-  "name": "Gloriosa Lily",
+  "name": "Flame Lily",
   "hindi": "Kalihari, Agnishikha (कलिहारी)",
-  "also": "Flame lily, fire lily, climbing lily",
+  "also": "Gloriosa lily, glory lily, fire lily, climbing lily",
   "sci": "Gloriosa superba",
   "kind": "Tuberous climber",
   "months": [
@@ -4531,8 +4531,8 @@
   "about": [
    "Its sister plant, Camellia sinensis, is the one that gives us tea.",
    "The whole flower drops off in one piece instead of losing its petals.",
-   "Its seeds give a light oil used for hair and cooking in Japan.",
-   "It was Coco Chanel's favourite flower and is still the symbol of her fashion house."
+   "It was Coco Chanel's favourite flower and is still the symbol of her fashion house.",
+   "Middlemist's Red, a deep pink variety that came from China in 1804, is often called the rarest flower of all. Only two old plants are known: one at Chiswick House in London and one at Waitangi in New Zealand."
   ],
   "uses": [
    [
@@ -4763,8 +4763,8 @@
   "id": "hellebore",
   "name": "Lenten Rose",
   "hindi": "Hellebore (हेलेबोर)",
-  "also": "Hellebore",
-  "sci": "Helleborus orientalis",
+  "also": "Hellebore, Lenten hellebore",
+  "sci": "Helleborus × hybridus",
   "kind": "Evergreen perennial",
   "months": [
    2,
@@ -4789,21 +4789,22 @@
    ]
   ],
   "origin": "From 'helleboros', the ancient Greek name of the plant.",
-  "history": "It comes from Greece, Turkey and the Caucasus. Lamarck described it in 1789.",
-  "pattern": "Five broad, nodding sepals, often speckled, around a ring of small green tubes and many stamens.",
+  "history": "Gardeners bred it from Helleborus orientalis, the wild Lenten rose of Greece, Turkey and the Caucasus, and its relatives.",
+  "pattern": "Five broad, nodding sepals, often speckled, around a ring of small green tubes and many stamens. Double kinds have many rows of petals.",
   "tox": 2,
   "note": "All parts are poisonous.",
   "symbol": "",
-  "authors": "Lam.",
+  "authors": "Voss",
   "family": "Ranunculaceae",
   "family_common": "Buttercup family",
-  "described": "Jean-Baptiste Lamarck described it in 1789.",
-  "year": 1789,
-  "native": "North-eastern Greece to the Caucasus",
+  "described": "Andreas Voss published the name in 1894.",
+  "year": 1894,
+  "native": "Garden hybrid; its parents come from Greece, Turkey and the Caucasus",
   "genus_level": false,
-  "discovered": "It comes from Greece, Turkey and the Caucasus. Lamarck described it in 1789.",
+  "discovered": "Gardeners bred it from Helleborus orientalis, the wild Lenten rose of Greece, Turkey and the Caucasus, and its relatives. Andreas Voss published the name in 1894.",
   "usual_colours": [],
-  "rare": false
+  "rare": false,
+  "map": "Helleborus orientalis"
  },
  {
   "id": "nigella",
@@ -5826,7 +5827,7 @@
   "about": [
    "Its scent helps many people relax, and it is the best-known oil in aromatherapy.",
    "Farmers in Jammu and Kashmir have switched from maize to lavender in what is called the Purple Revolution.",
-   "It takes about 100 kg or more of flower spikes to make 1 kg of oil.",
+   "It takes about 100 kg or more of flower spikes to make 1 kg of oil. Lavandin (Lavandula × intermedia), its hybrid with spike lavender, is grown for oil too.",
    "Moths dislike it, so people put dried lavender among clothes."
   ],
   "uses": [

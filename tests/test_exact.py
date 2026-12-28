@@ -2,10 +2,11 @@
 import json
 import os
 
+import numpy as np
 import pytest
 
 import ui
-from flower_engine import APP_DIR
+from flower_engine import APP_DIR, centre_view, main_colour, to_gray
 
 KINDS = json.load(open(os.path.join(APP_DIR, "data", "kinds.json"), encoding="utf-8"))
 
@@ -48,6 +49,47 @@ def test_a_flower_without_kinds(engine, photo):
 def test_exact_lily(engine, photo):
     r = engine.analyse(photo("oriental_lily.jpg"))
     assert r["flower"] == "lily" and engine.kinds[r["kind"]]["name"] == "Oriental Lily"
+
+
+@pytest.mark.parametrize("name, flower, kind", [("teddy_bear_sunflower.jpg", "sunflower", "Teddy Bear Sunflower"), ("double_lenten_rose.jpg", "hellebore", "Double Lenten Rose"), ("black_petunia.jpg", "petunia", "Black Velvet Petunia")])
+def test_double_and_black_varieties_keep_their_flower(engine, photo, name, flower, kind):
+    """A Teddy Bear sunflower was once taken for a dahlia: it has no disc and no ring of petals."""
+    r = engine.analyse(photo(name))
+    assert r["verdict"] == "flower" and r["flower"] == flower and engine.kinds[r["kind"]]["name"] == kind
+
+
+def test_american_wisteria(engine, photo):
+    r = engine.analyse(photo("american_wisteria.jpg"))
+    assert r["flower"] == "wisteria" and engine.kinds[r["kind"]]["name"] == "American Wisteria"
+
+
+def test_kinds_that_look_alike_need_more_certainty(engine, photo):
+    view = centre_view(photo("american_wisteria.jpg"))
+    views = engine.run([view, to_gray(view)])
+    share = engine.exact("wisteria", views, [1, 1])[0][1]
+    limits = engine.info["exact"]["sure_in"]
+    keep = dict(limits)
+    try:
+        limits["wisteria"] = share + 1e-3
+        assert engine._closest_kind("wisteria", views, [1, 1], True)[2] is None
+        limits["wisteria"] = share - 1e-3
+        assert engine._closest_kind("wisteria", views, [1, 1], True)[2] is not None
+    finally:
+        limits.clear()
+        limits.update(keep)
+
+
+def test_well_known_variety_only_in_its_colour(engine):
+    k = next(k for k in KINDS if k["name"] == "Double Lenten Rose")
+    f = engine.flowers["hellebore"]
+    assert ui.exact(f, k, engine.flowers, "green")["variety"] == "Double Ellen Green"
+    assert "Double Ellen Green" in ui.label(ui.exact(f, k, engine.flowers, "green"), "")
+    assert ui.exact(f, k, engine.flowers, "pink")["variety"] == "" and "looks like the variety" not in ui.label(ui.exact(f, k, engine.flowers, "pink"), "")
+
+
+def test_main_colour_counts_green():
+    im = np.full((80, 80, 3), (150, 190, 90), np.uint8)
+    assert main_colour(im, np.ones((80, 80))) == "green" and main_colour(im, np.zeros((80, 80))) == ""
 
 
 @pytest.mark.parametrize("name, vase, material", [("vase_real.jpg", True, None), ("vase_paper.jpg", True, "paper"), ("crochet_roses.jpg", False, "cloth")])
